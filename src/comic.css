@@ -747,7 +747,7 @@ body{font-weight:400}
 }
 @media (prefers-reduced-motion:reduce){.story-sfx{animation:none!important}}
 /* Old .story-* rules from the first site use other names; keep the head a plain column. */
-.story-head{display:block;position:relative;z-index:1}
+.story-head{display:block;position:relative;z-index:1;height:auto;gap:0;font-size:inherit}
 .story-head .section-kicker{position:static;margin:0 0 10px;rotate:-2deg}
 /* Storyline fit: size to the screen height so every scene and the full step list fit. */
 .is-pinned .story-scenes{height:min(calc(100vh - 64px - 48px),700px)}
@@ -826,3 +826,20 @@ body{font-weight:400}
 .scroll-portfolio .index-project.reveal{opacity:0;transform:translateY(30px) rotate(-2deg)}
 .scroll-portfolio .index-project.reveal.is-revealed{opacity:1;transform:none;transition:opacity .4s,transform .6s cubic-bezier(.3,1.5,.5,1)}
 @media (prefers-reduced-motion:reduce){.scroll-portfolio .offer-card.reveal,.scroll-portfolio .index-project.reveal{opacity:1;transform:none}.scroll-portfolio .project-story.reveal img{clip-path:none}}
+/* Work cards: a small picture of each project so the row is not just text. */
+.project-directory button{display:grid!important;grid-template-columns:1fr;align-content:start;height:100%;text-align:left}
+.project-directory .pd-thumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:top;border:2.5px solid var(--ink);border-radius:8px;margin:0 0 14px;background:var(--paper,#fffaf0);transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.project-directory button:hover .pd-thumb{transform:rotate(-1.5deg) scale(1.02)}
+.project-directory em{justify-self:start}
+@media (max-width:900px){
+ .project-directory button{width:210px;white-space:normal!important;padding:12px!important}
+ .project-directory .pd-thumb{margin-bottom:10px}
+ .project-directory b{font-size:20px;white-space:nowrap}
+}
+/* The open door's room: the list sits in a tinted box that hangs off the chosen door, so it never reads as the other door's content. */
+#exp-door-panel{position:relative;border:var(--line);box-shadow:6px 7px 0 var(--ink);padding:clamp(16px,2.4vw,30px);margin-top:4px}
+#exp-door-panel.door-panel-on{background:color-mix(in srgb,var(--sky) 28%,#fff)}
+#exp-door-panel.door-panel-off{background:color-mix(in srgb,var(--sun) 28%,#fff)}
+#exp-door-panel::before{content:"";position:absolute;top:-16px;left:calc(25% - 14px);width:26px;height:26px;background:inherit;border-left:var(--line);border-top:var(--line);rotate:45deg}
+#exp-door-panel.door-panel-off::before{left:calc(75% - 14px)}
+.exp-doors{margin-bottom:34px}

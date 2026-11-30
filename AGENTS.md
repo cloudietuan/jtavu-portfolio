@@ -246,3 +246,8 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 - Storyline pictures: John's real photo as a polaroid with the Sunset Nails site tucked beside it (Where it started), the JTAVU hoodie design with the Top 5 plaque (Brand); images load eagerly so hidden scenes are ready, and are larger. New animation: each scene's picture develops in (wipe plus a halftone flash), its words rise in one by one, and stats count up (30K, 15+). On phones the stacked scenes do the same the first time they scroll into view.
 - Entrance animations: Services cards slam in one after another with a tilt, Work screenshots wipe in from the left, the index project card tilts up into place. All off under reduced motion.
 - The empty cursor-preview image is hidden until it has a picture.
+
+## Polish pass (Nov 30)
+- The story header is a `<header>`; the old global `header{height:75px}` rule clipped it on phones so the step buttons sat on the title. `.story-head` now sets `height:auto`.
+- Work cards show a picture of each project (`.pd-thumb`).
+- The open experience door's list sits in a tinted box with a notch pointing at that door.
