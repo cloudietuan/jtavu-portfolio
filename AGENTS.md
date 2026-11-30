@@ -251,3 +251,4 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 - The story header is a `<header>`; the old global `header{height:75px}` rule clipped it on phones so the step buttons sat on the title. `.story-head` now sets `height:auto`.
 - Work cards show a picture of each project (`.pd-thumb`).
 - The open experience door's list sits in a tinted box with a notch pointing at that door.
+- Phone hero (max-width 700px): taller canvas, smaller --base, project cards in their own row under the caption, ball moved off the hoodie card, Snoopy's tools button hidden under 380px.

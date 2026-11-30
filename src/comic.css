@@ -843,3 +843,13 @@ body{font-weight:400}
 #exp-door-panel::before{content:"";position:absolute;top:-16px;left:calc(25% - 14px);width:26px;height:26px;background:inherit;border-left:var(--line);border-top:var(--line);rotate:45deg}
 #exp-door-panel.door-panel-off::before{left:calc(75% - 14px)}
 .exp-doors{margin-bottom:34px}
+/* Phone hero: give the cards their own row under the caption, keep CREATOR readable, and close the gap above the buttons. */
+@media(max-width:700px){
+ .canvas.hero-v2{--base:62px;height:790px;min-height:790px}
+ .hero-v2 .sunset{bottom:calc(var(--top) + 2cqw);width:52cqw!important;rotate:-4deg;z-index:3}
+ .hero-v2 .front{bottom:calc(var(--top) + 4cqw);width:38cqw!important;rotate:5deg;z-index:2}
+ .hero-v2 .ball{bottom:calc(var(--top) + 44cqw);left:5cqw!important;right:auto!important;width:13cqw!important}
+ .hero-v2 h1{z-index:4}
+ .hero-v2 .controls{bottom:14px}
+}
+@media(max-width:380px){.hero-v2 .playground-invitation{display:none}}
