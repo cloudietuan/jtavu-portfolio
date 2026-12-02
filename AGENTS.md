@@ -252,3 +252,11 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 - Work cards show a picture of each project (`.pd-thumb`).
 - The open experience door's list sits in a tinted box with a notch pointing at that door.
 - Phone hero (max-width 700px): taller canvas, smaller --base, project cards in their own row under the caption, ball moved off the hoodie card, Snoopy's tools button hidden under 380px.
+
+## In-person story, 1 December: replaces the pinned StoryLine on the home page
+- User wants landonorris.com's scroll storytelling combined with the JTAVU comic look, marketing the fact that he works in person ("I'm there"). Studied its stack: Webflow, GSAP ScrollTrigger + SplitText, Lenis smooth scroll, a fixed Three.js background (race tracks drawing themselves), Rive micro-animations.
+- src/InPerson.jsx (#story, first thing after the hero) uses gsap 3.13 and lenis 1.3 from npm: a pinned ink panel where two lines slide opposite ways past John's polaroid while "John Vu" writes itself; a manifesto whose words light up; a sideways pinned field log of real moments with place stamps and quotes (Sunset Nails, Hinksey survey, Golden Summit, @gcamensvolleyball, Cal Baseball/Redline, Bayu), each linking to its activity page; hand-drawn routes (canvas) behind the manifesto and field log; a crew strip; counting numbers. Phones (under 901px) do not pin the manifesto or field log; reduced motion turns it all off. Lenis runs only while the home page is mounted (allowNestedScroll for dialogs).
+- Two field-log frames are striped "PHOTO COMING SOON" placeholders for real in-person photos (at the salon; shooting with Cal Baseball or Redline).
+- No italic-serif pairing (comic-strip rule): emphasis words use red with a yellow wavy underline. StoryLine.jsx stays in the repo but is not rendered.
+- Snoopy is untouched. He rides along through the new scenes with his existing behaviour; no new Snoopy art or animation was made.
+- The standalone demo artifact "JTAVU in person" holds the extra ideas not yet ported (preloader, hero comic lens, comic cursor labels).

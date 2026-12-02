@@ -853,3 +853,72 @@ body{font-weight:400}
  .hero-v2 .controls{bottom:14px}
 }
 @media(max-width:380px){.hero-v2 .playground-invitation{display:none}}
+
+/* In-person story, 1 December: landonorris.com's scroll moves in comic style.
+   Pinned message with sliding lines and a self-writing signature, words that light up,
+   a sideways field log, hand-drawn routes behind, a crew strip and counting numbers. */
+.in-person{position:relative}
+.in-person section{position:relative}
+.ip-routes{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:0}
+.ip-stamp{display:inline-flex;gap:6px;align-items:center;font:800 12px/1 var(--f-body);background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:6px;padding:5px 8px;rotate:-2deg;box-shadow:2px 2px 0 var(--ink);white-space:nowrap}
+.ip-stamp::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+
+.ip-message{height:100vh;height:100svh;overflow:hidden;display:grid;place-items:center;background:var(--ink);color:var(--paper);scroll-margin-top:0}
+.ip-rows{position:absolute;inset:0;display:grid;align-content:center;gap:1vh;white-space:nowrap;font-family:var(--f-title)}
+.ip-row{font-size:clamp(56px,11vw,170px);line-height:.95;width:max-content}
+.ip-row.a{color:var(--sun)}
+.ip-polaroid{position:relative;z-index:2;width:min(300px,62vw);background:#fff;padding:12px 12px 46px;border:3px solid var(--paper);box-shadow:8px 8px 0 var(--accent);rotate:-4deg;margin:0}
+.ip-polaroid img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.ip-polaroid figcaption{position:absolute;bottom:9px;left:0;right:0;text-align:center;color:var(--ink);font:400 24px var(--f-hand)}
+.ip-tape{position:absolute;top:-14px;left:50%;width:90px;height:26px;translate:-50% 0;rotate:-5deg;background:#ffd23fcc;border:1.5px solid #14141455;z-index:2}
+.ip-sig{position:absolute;z-index:3;width:min(620px,90vw);pointer-events:none;overflow:visible;translate:6% 34%}
+.ip-sig text{font:400 130px var(--f-hand);fill:var(--sun);fill-opacity:0;stroke:var(--sun);stroke-width:2.4;stroke-dasharray:1600;stroke-dashoffset:0}
+
+.ip-manifesto{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:12vh max(6vw,18px);overflow:hidden;background:var(--paper)}
+.ip-words{position:relative;z-index:1;max-width:1150px;text-align:center;font:400 clamp(34px,6vw,86px)/1.02 var(--f-title);text-wrap:balance;margin:0;color:var(--ink)}
+.ip-words em{font-style:normal;color:var(--accent);text-decoration:underline wavy var(--sun) .08em;text-underline-offset:.12em}
+
+.ip-log{overflow:hidden;background:#5fb6e6;color:var(--ink)}
+.ip-log-head{position:absolute;left:max(5vw,16px);top:15vh;z-index:2;max-width:460px}
+.ip-log-head h2{font:400 clamp(46px,7vw,110px)/.9 var(--f-mega);margin:12px 0 0;color:var(--ink);text-shadow:4px 4px 0 var(--paper)}
+.ip-log-head p{font-size:18px;margin:12px 0 0;font-weight:700}
+.ip-track{position:relative;z-index:1;height:100vh;height:100svh;width:max-content;display:flex;align-items:center;gap:clamp(30px,5vw,90px);padding:0 12vw 0 max(46vw,520px)}
+.ip-moment{position:relative;flex:none;width:var(--w,26vw);max-width:440px;min-width:230px;translate:0 var(--dy,0)}
+.ip-moment figure{margin:0;background:#fff;border:3px solid var(--ink);padding:10px 10px 14px;box-shadow:8px 8px 0 var(--ink);rotate:var(--rot,-2deg)}
+.ip-ph{aspect-ratio:var(--ar,4/5);overflow:hidden;background:var(--paper);border:2px solid var(--ink)}
+.ip-ph img{display:block;width:118%;max-width:none;height:100%;object-fit:cover;object-position:top}
+.ip-ph.is-empty{display:grid;place-items:center;text-align:center;padding:18px;background:repeating-linear-gradient(-45deg,var(--paper) 0 12px,#ffd23f44 12px 24px)}
+.ip-ph.is-empty span{font:400 22px/1.1 var(--f-hand)}
+.ip-ph.is-empty i{display:block;font:800 11px var(--f-body);font-style:normal;margin-top:8px;opacity:.7}
+.ip-moment figcaption{margin-top:10px;font:400 22px/1 var(--f-title)}
+.ip-moment p{font-size:15px;margin:12px 4px 6px;line-height:1.4;font-weight:700}
+.ip-moment .ip-stamp{position:absolute;top:-14px;left:12px;z-index:2}
+.ip-more{display:inline-block;margin-left:4px;font:400 17px var(--f-hand);color:var(--ink);background:var(--sun);border:2px solid var(--ink);border-radius:999px;padding:3px 10px;text-decoration:none;box-shadow:2px 2px 0 var(--ink)}
+.ip-more:hover{background:#fff}
+.ip-quote{flex:none;width:clamp(240px,24vw,360px);translate:0 var(--dy,0);font:400 clamp(28px,2.8vw,42px)/1.05 var(--f-title);margin:0;color:var(--ink)}
+.ip-quote small{display:block;font:400 26px var(--f-hand);color:var(--accent);margin-top:10px}
+
+.ip-crew{padding:10vh 0;overflow:hidden;background:var(--paper)}
+.ip-crew h2{font:400 clamp(40px,6vw,90px)/.95 var(--f-mega);padding:0 max(5vw,16px);margin:0 0 5vh;color:var(--ink)}
+.ip-crew h2 em{font-style:normal;color:var(--accent)}
+.ip-strip{display:flex;gap:16px;width:max-content;padding:6px 0 12px;animation:ip-slide 40s linear infinite}
+.ip-strip:hover{animation-play-state:paused}
+.ip-strip span{font:400 clamp(22px,2.8vw,38px)/1 var(--f-title);border:3px solid var(--ink);border-radius:999px;padding:14px 24px;background:var(--paper);color:var(--ink);box-shadow:5px 5px 0 var(--ink);white-space:nowrap}
+.ip-strip span:nth-child(3n){background:var(--sun)}.ip-strip span:nth-child(3n+1){background:var(--sky)}
+@keyframes ip-slide{to{transform:translateX(-50%)}}
+
+.ip-numbers{padding:14vh max(5vw,16px);background:var(--sun)}
+.ip-nums{max-width:1240px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:18px}
+.ip-num{border:3px solid var(--ink);border-radius:18px;background:var(--paper);color:var(--ink);padding:22px;box-shadow:7px 7px 0 var(--ink)}
+.ip-num b{display:block;font:400 clamp(64px,8vw,110px)/.9 var(--f-mega);color:var(--accent);white-space:nowrap}
+.ip-num span{font-weight:800}
+.ip-num em{display:block;font:400 19px var(--f-hand);font-style:normal;margin-top:6px;opacity:.8}
+
+@media(max-width:900px){
+ .ip-log-head{position:relative;top:auto;left:auto;padding:12vh 16px 0}
+ .ip-track{flex-direction:column;width:auto;height:auto;padding:8vh 16px 12vh;align-items:stretch;gap:9vh}
+ .ip-moment,.ip-quote{width:min(440px,100%);max-width:none;margin:0 auto;translate:none}
+ .ip-sig{translate:4% 60%}
+}
+@media(prefers-reduced-motion:reduce){.ip-strip{animation:none;flex-wrap:wrap;width:auto;padding:0 16px}.ip-strip span[aria-hidden]{display:none}.ip-sig text{fill-opacity:1}}
+.in-person{width:100vw;margin-left:var(--ip-shift,0px)}
