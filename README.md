@@ -1,6 +1,47 @@
 # JTAVU portfolio
 
-John Vu’s portfolio prototype: a white/red Creator canvas, selected work, the original doghouse introduction, and an interactive Snoopy companion.
+John Vu's marketing portfolio (UC Berkeley '30, Economics and Data Science): a comic-strip site that opens with a doghouse intro, has an interactive Snoopy companion, and tells the story of marketing done in person.
+
+**Live site:** https://cloudietuan.github.io/jtavu-portfolio/
+
+## What is on the site
+
+In page order:
+
+- **Doghouse intro.** Snoopy wakes up and swings a roller blind open to reveal the site. Direct links such as `/#work` skip it.
+- **CREATOR hero.** A comic-cover city behind the CREATOR word, draggable props, the line "Marketing for small businesses." and a live "Right now" status.
+- **In-person story** (`src/InPerson.jsx`). Scroll storytelling adapted from landonorris.com, in the comic style:
+  - a pinned black panel where two lines slide opposite ways past John's polaroid while his name writes itself
+  - a manifesto whose words light up as you scroll
+  - a sideways field log of real moments with place stamps (Sunset Nails, the Hinksey survey, Golden Summit, game days, Cal Baseball and Redline, Bayu Consulting), each linking to its own page
+  - hand-drawn route lines that draw themselves behind the scenes
+  - a scrolling strip of the places he works with, and numbers that count up
+- **Work.** Sunset Nails, Bayu Consulting and JTAVU Apparel, with a four-panel comic story for each.
+- **Services.** Brand and websites, content and social, outreach and partnerships.
+- **Experience.** Two doors, On the clock and Off the clock. Every item has its own comic page at `#/a/<slug>`, and there is a printable résumé at `#/resume`.
+- **Hall of Fame.** Real awards and certificates in taped frames.
+- **About and contact.** A message from John, and jtavu9@gmail.com.
+
+Extras: a jump menu (press K), an animated pixel cursor, comic sound-effect pops, and smooth scrolling.
+
+## How it is built
+
+- React 19 and Vite. Styles are in `src/styles.css` and `src/comic.css`.
+- Scroll animation uses GSAP (ScrollTrigger, SplitText) and Lenis, the same tools landonorris.com uses. Phones pin fewer sections, and everything respects the reduced-motion setting.
+- Snoopy is drawn on a canvas from sprite sheets. His behaviour (terrain, routines, physics) lives in the `src/snoopy*.js` files.
+- All content comes from `src/experience.js`, `src/projects.js` and `src/hall.js`. Nothing on the site is invented.
+
+## Deploying the live site
+
+The live site is served by GitHub Pages from the `gh-pages` branch, which holds a bundle with relative paths. `tools/package-preview.py` builds that bundle (it expects the folder layout of the machine it was written on, so adjust the paths at the top). Copy the output over a checkout of `gh-pages` and push.
+
+## Demos
+
+`demos/in-person-lab/` is the standalone test page where the in-person story was designed. It also holds three ideas not yet on the site: a loading counter, a pop-art lens over the hero photo, and a cursor that labels what a click does. Serve the folder with any static server to view it.
+
+## History
+
+`AGENTS.md` is the full design log: every decision, in date order, from the first canvas to the in-person story. `design-qa.md` records verification.
 
 ## Run locally
 
@@ -36,6 +77,7 @@ These are authored character behaviors, not an AI or self-learning system. The c
 - `homepage-src/`: preserved original doghouse introduction.
 - `public/`: portfolio artwork and character assets.
 - `tests/`: movement, safety, timing, and hosting checks.
+- `demos/`, `tools/`: the in-person demo page and the script that builds the live-site bundle.
 - `worker/`, `scripts/`, `.openai/`: existing hosting package support.
 
-This repository is a source backup of the current local prototype. Uploading it does not deploy or replace jtavu.com. Character and third-party artwork retain their respective owners’ rights.
+Pushing to `main` does not change the live site or jtavu.com; the live site updates only when `gh-pages` is pushed. Character and third-party artwork retain their respective owners’ rights.
