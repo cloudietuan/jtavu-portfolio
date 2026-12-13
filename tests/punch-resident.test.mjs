@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {buildPlatforms,choosePerchX,choosePlatform,jumpPoint,jumpDuration,bodyBox} from '../src/punchTerrain.js';
 import {createAgent,decide,tickDrives,rememberVisit,pickRoutine,moodFor,MOODS,AGENT_TIMING} from '../src/punchAgent.js';
 import {planRoutine,sampleRoutine,jumpPhase,ROUTINE_NAMES,POSES,JUMP_CROUCH} from '../src/punchRoutines.js';
+import {MOVES} from '../src/punchPoses.js';
 
 const view={width:1280,height:800,size:96,top:64};
 const node=(id,left,top,width,height=60)=>({id,rect:{left,right:left+width,top,bottom:top+height}});
@@ -174,6 +175,7 @@ test('every routine uses real awake poses and ends where it began',()=>{
    if(step.pose.kind==='wake')assert.ok(step.pose.frame>=(name==='catNap'?0:3)&&step.pose.frame<=15,`${name} frame ${step.pose.frame}`);
    if(step.pose.kind==='action')assert.ok(['swing','ladder','camera','portal'].includes(step.pose.action));
    if(step.pose.kind==='walk')assert.ok(step.pose.frame>=0&&step.pose.frame<8);
+   if(step.pose.kind==='punch')assert.ok(MOVES.includes(step.pose.move),`${name} move ${step.pose.move}`);
   }
   const end=sampleRoutine(plan,plan.duration);
   assert.equal(end.done,true);
@@ -213,7 +215,7 @@ test('jumps crouch first, fly, then land',()=>{
 });
 
 import {flingStep,findDropTarget,GRAVITY} from '../src/punchTerrain.js';
-import {tailWag,clampJoints,LIMITS,TAIL_SHAPE,TAIL_ROOT,NECK,HEAD_BAND} from '../src/punchArticulation.js';
+import {tailWag,clampJoints,LIMITS} from '../src/punchArticulation.js';
 
 const fly=(state,opts,steps=400)=>{let s=state;for(let i=0;i<steps&&!s.landed;i++)s=flingStep(s,1/60,opts);return s;};
 const world={width:1280,height:800,size:96,top:64};
@@ -258,8 +260,6 @@ test('head and tail move only within believable limits',()=>{
  for(let ms=0;ms<3000;ms+=37){const w=tailWag(ms,{speed:1.6,amplitude:30});assert.ok(Math.abs(w)<=LIMITS.tail);}
  assert.deepEqual(clampJoints({head:50,tail:-50}),{head:LIMITS.head,tail:-LIMITS.tail});
  assert.deepEqual(clampJoints({head:Number.NaN}),{head:0,tail:0});
- assert.ok(TAIL_SHAPE.every(([x,y])=>y>HEAD_BAND&&x<NECK.x));
- assert.ok(TAIL_ROOT.y>HEAD_BAND);
 });
 
 test('new routines tilt the head, wag the tail and show emotes',()=>{

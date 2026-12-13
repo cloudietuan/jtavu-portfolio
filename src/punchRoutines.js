@@ -1,6 +1,8 @@
-// Short authored performances built only from the existing sprite sheets.
-// Each routine is a list of timed poses with a little procedural motion
-// (lean, lift, squash) layered on top. Holds and pose variants are chosen at
+// Short authored performances. Each routine is a list of timed poses with a
+// little procedural motion (lean, lift, squash) layered on top. Poses use the
+// engine's original pose vocabulary (stand, wake-sheet frames, actions, walk
+// frames), which punchPoses.js maps onto Punch, plus Punch's own moves
+// ({kind:'punch', move}: hug, glance, flip, groom). Holds and pose variants are chosen at
 // random when a routine is planned, so the same routine never plays the same
 // way twice. Pure: no DOM, no timers.
 
@@ -18,6 +20,8 @@ export const POSES=Object.freeze({
 const stand={kind:'stand',frame:2};
 const wake=frame=>({kind:'wake',frame});
 const act=action=>({kind:'action',action});
+// Punch's own moves (see punchPoses.js MOVES). `timed` moves follow the step's progress.
+const move=(name,extra={})=>({kind:'punch',move:name,...extra});
 const between=(random,a,b)=>a+(b-a)*random();
 const pick=(random,list)=>list[Math.min(list.length-1,Math.floor(random()*list.length))];
 
@@ -123,6 +127,26 @@ const BUILDERS={
   steps.push({ms:150,pose:act('portal'),squash:[1.1,.86],emote:'!'},{ms:300,pose:stand});
   return steps;
  },
+ // Punch's comfort habit: curls round his orangutan plush, eyes soft, rocking slowly.
+ // The companion hands him the plush before this starts and sets it down after.
+ hug(random){
+  return [{ms:220,pose:wake(POSES.sitUp)},{ms:between(random,5200,8200),pose:move('hug'),emote:'♥'},{ms:260,pose:wake(POSES.sitUp)}];
+ },
+ // Sits beside the plush facing away, and keeps turning back to check on it.
+ glance(random){
+  const steps=[{ms:200,pose:wake(POSES.sitUp)}],looks=2+Math.floor(random()*2);
+  for(let i=0;i<looks;i++)steps.push({ms:between(random,900,1500),pose:move('glance',{progress:0})},{ms:between(random,600,800),pose:move('glance',{progress:1}),flip:true},{ms:120,pose:move('glance',{progress:0}),flip:true});
+  steps.push({ms:between(random,400,700),pose:wake(pick(random,POSES.sitSmile))});
+  return steps;
+ },
+ // His trick: crouch, spring, a full backwards turn, land.
+ backflip(random){
+  return [{ms:950,pose:move('flip',{timed:true}),emote:'!'},{ms:between(random,350,550),pose:wake(pick(random,POSES.sitSmile)),squash:[1.08,.9]}];
+ },
+ // A tidy-up: sits and grooms his arm.
+ groom(random){
+  return [{ms:200,pose:wake(POSES.sitUp)},{ms:between(random,2200,3600),pose:move('groom')},{ms:between(random,400,700),pose:wake(pick(random,POSES.sit))}];
+ },
  chaseTail(random){
   const spins=5+Math.floor(random()*4),steps=[];
   for(let i=0;i<spins;i++)steps.push({ms:110,pose:{kind:'walk',frame:(i*3)%8},flip:true,lift:i%2?6:2});
@@ -153,12 +177,15 @@ export function sampleRoutine(plan,elapsed){
  const step=plan.steps[index];
  const flips=plan.steps.slice(0,index+1).filter(s=>s.flip).length;
  const local=clamp((t-step.start)/step.ms,0,1);
+ const pz=step.pose;
  const arc=Math.sin(local*Math.PI);
  // The head eases between tilts instead of snapping.
  const prev=index?plan.steps[index-1].head||0:0,cur=step.head||0;
  const head=prev+(cur-prev)*clamp((t-step.start)/120,0,1);
  return {
-  pose:step.pose,flips,index,done:elapsed>=plan.duration,emote:step.emote||null,
+  pose:step.pose,flips,index,done:elapsed>=plan.duration,emote:step.emote||null,local,
+  // How far through one of Punch's own moves he is (fixed for held moves).
+  moveProgress:pz.kind==='punch'?(pz.progress??(pz.timed?local:0)):0,
   head:step.pose.kind==='stand'?head:0,
   tail:step.pose.kind==='stand'&&step.wag?tailWag(t,step.wag):0,
   lean:step.lean||0,
