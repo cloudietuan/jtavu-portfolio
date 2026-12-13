@@ -14,3 +14,9 @@
 @keyframes snoopy-ball-tap{0%,12%{transform:translateY(0) rotate(0)}18%{transform:translateY(2px) scale(1.025,.975) rotate(-3deg)}42%{transform:translateY(-44px) scale(.99,1.01) rotate(42deg)}63%{transform:translateY(0) scale(1.045,.955) rotate(72deg)}77%{transform:translateY(-13px) scale(1) rotate(84deg)}88%{transform:translateY(0) rotate(90deg)}100%{transform:translateY(0) rotate(0)}}
 @media(max-width:700px){@keyframes snoopy-ball-tap{0%,12%{transform:translateY(0) rotate(0)}18%{transform:translateY(2px) scale(1.025,.975) rotate(-3deg)}42%{transform:translateY(-26px) rotate(35deg)}63%{transform:translateY(0) scale(1.04,.96) rotate(65deg)}77%{transform:translateY(-8px) rotate(75deg)}88%{transform:translateY(0) rotate(80deg)}100%{transform:translateY(0) rotate(0)}}}
 @media(prefers-reduced-motion:reduce){.ball.snoopy-playing-ball>img{animation:none;transform:none}.snoopy-viewfinder-corner{transition:none;transform:none!important}.snoopy-shutter-pulse{display:none}}
+
+/* Falling fast after a throw: the same speed lines trail above him. */
+.snoopy-companion[data-fast=fall] .snoopy-slide-trail{opacity:.75;height:55%;animation:snoopy-slide-lines .18s linear infinite}
+/* Hard landings: short impact ticks fanning out from his feet, brand red and ink. */
+.snoopy-impact-line{position:fixed;display:block;width:3px;margin-left:-1.5px;border-radius:2px;background:#b1261e;transform-origin:50% 100%;pointer-events:none;opacity:0}
+.snoopy-impact-line.is-ink{background:#141414;width:2px;margin-left:-1px}

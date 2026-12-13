@@ -47,7 +47,7 @@ export function volumeScale(q){const k=clamp(q,-.5,.5);return [Math.exp(-k),Math
 // Moving fast stretches him along the motion. The sprite is never rotated to
 // align a stretch axis, so vertical speed stretches tall and fast horizontal
 // travel reads as a slightly long, low body.
-export const STRETCH=Object.freeze({gain:1/5200,max:.16});
+export const STRETCH=Object.freeze({gain:1/5200,max:.11});
 export function stretchFromVelocity(vx,vy,{gain=STRETCH.gain,max=STRETCH.max}={}){
  return clamp((Math.abs(finite(vy))-Math.abs(finite(vx))*.35)*gain,-max*.5,max);
 }

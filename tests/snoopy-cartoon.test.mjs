@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ease,SPRINGS,dampingRatio,springStep,atRest,volumeScale,stretchFromVelocity,landingImpulse,leanFromVelocity,anticipation,createCartoon,cartoonStep,cartoonTransform,quantize,planIdleBeat,idleBeatOffsets,IDLE_GAP,IDLE_BEATS} from '../src/snoopyCartoon.js';
+import {STRETCH,ease,SPRINGS,dampingRatio,springStep,atRest,volumeScale,stretchFromVelocity,landingImpulse,leanFromVelocity,anticipation,createCartoon,cartoonStep,cartoonTransform,quantize,planIdleBeat,idleBeatOffsets,IDLE_GAP,IDLE_BEATS} from '../src/snoopyCartoon.js';
 
 const run=(fps,seconds,target=1,spring=SPRINGS.squash,start={x:0,v:0})=>{let s=start;for(let i=0;i<Math.round(fps*seconds);i++)s=springStep(s,target,1/fps,spring);return s;};
 
@@ -40,8 +40,8 @@ test('stretch follows speed and is bounded; vertical speed stretches tall',()=>{
  assert.equal(stretchFromVelocity(0,0),0);
  assert.ok(stretchFromVelocity(0,800)>0);
  assert.equal(stretchFromVelocity(0,800),stretchFromVelocity(0,-800),'rising and falling both stretch');
- assert.ok(stretchFromVelocity(0,1600)>stretchFromVelocity(0,600));
- assert.ok(stretchFromVelocity(0,1e6)<=.16&&stretchFromVelocity(1e6,0)>=-.08);
+ assert.ok(stretchFromVelocity(0,500)>stretchFromVelocity(0,200),"faster stretches more below the cap");
+ assert.equal(stretchFromVelocity(0,1e6),STRETCH.max);assert.ok(STRETCH.max<=.12,'tasteful cap');assert.ok(stretchFromVelocity(1e6,0)>=-STRETCH.max/2);
  assert.ok(stretchFromVelocity(900,0)<0,'fast sideways travel reads long and low');
 });
 

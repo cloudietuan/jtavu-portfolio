@@ -17,6 +17,7 @@ import {imageSurface,textSurfaceTop,tiltedSurface,buildPlatforms,choosePlatform,
 import {tailWag} from './snoopyArticulation';
 import {createAgent,decide,tickDrives,settle,rememberVisit} from './snoopyAgent';
 import {planRoutine,sampleRoutine,jumpPhase,JUMP_LAND} from './snoopyRoutines';
+import {createCartoon,cartoonStep,cartoonTransform,stretchFromVelocity,landingImpulse,leanFromVelocity,anticipation,quantize,planIdleBeat,idleBeatOffsets} from './snoopyCartoon';
 // Real page surfaces Snoopy may stand on. His feet rest on their top edge.
 const TERRAIN='.canvas .object:not(.ball),.scroll-portfolio h2,.story-image,.story-statement,.index-preview,.index-project h3,.index-project>p,.highlight-card,.offer-card,.exp-group>h3,.about-section>p,.contact-section>a:first-of-type,.footer-word,.hero-city .tower,.hall-frame>button,.john-bubble,.exp-door';
 // The volleyball is not a resting surface: a dog his size cannot balance on a ball.
@@ -78,6 +79,12 @@ export function SnoopyCompanion({active,building,navigate,onBuild,paused=false,o
  // Resident mode: his own mind (agent) and where he is standing (resident).
  const agent=useRef(createAgent()),resident=useRef({perch:null,jump:null,walkTo:null,walkSpeed:120,routine:null,fling:null,next:null,emoteIndex:-1,scrollV:0,scrollDir:0,scrollDist:0,scrollHopAt:0,riding:false,offSince:0,dockSince:0,platforms:[],covers:[],controls:[],headerBottom:0,scannedAt:0,prefer:null,lastStartle:0,scrollAt:0}),cursor=useRef({x:0,y:0,at:-1e9}),hover=useRef({host:null,at:0}),userAt=useRef(0),autoNap=useRef(false);
  const facingRef=useRef(1);
+ // Cartoon layer (snoopyCartoon.js): springs for squash, lean, head and tail on
+ // their own wrapper, written straight to the DOM once per frame. Each frame the
+ // branches below set targets (drive) and impulses (kick); unset means neutral.
+ const cartoonRef=useRef(null),cartoon=useRef({state:createCartoon(),drive:{q:0,lean:0,head:0,tail:0},kick:{},written:'',beat:null,beatAt:0,nextBeat:0});
+ function driveCartoon(values){Object.assign(cartoon.current.drive,values);}
+ function kickCartoon(values){const k=cartoon.current.kick;for(const key in values)k[key]=(k[key]||0)+values[key];}
  const [emote,setEmote]=useState(null),emoteTimer=useRef(null);
  function showEmote(symbol){if(!symbol)return;if(!playfulRef.current&&!['?','!','hi!','♥','z'].includes(symbol))return;clearTimeout(emoteTimer.current);setEmote({symbol,key:performance.now()});emoteTimer.current=setTimeout(()=>setEmote(null),1500);}
  // Calm host by default; the playful resident is one tap away.
@@ -120,6 +127,17 @@ export function SnoopyCompanion({active,building,navigate,onBuild,paused=false,o
    d.className='snoopy-dust';d.style.cssText=`left:${x+dir*size*.12}px;top:${y-2}px;width:${sz}px;height:${sz}px`;
    dustLayer.current.appendChild(d);
    d.animate([{transform:'translate(-50%,-50%)',opacity:.9},{transform:`translate(calc(-50% + ${(dir*spread).toFixed(1)}px),calc(-50% - ${(6+Math.random()*12*strength).toFixed(1)}px)) scale(.5)`,opacity:0}],{duration:420+Math.random()*220,easing:'cubic-bezier(.2,.8,.3,1)'}).onfinish=()=>d.remove();
+  }
+  // Harder landings add a few short impact ticks fanning out from his feet:
+  // brand red outside, ink inside. Transform and opacity only.
+  if(strength<.55)return;
+  for(const [angle,ink] of [[-62,false],[-34,true],[34,true],[62,false]]){
+   const l=document.createElement('i'),h=Math.round(size*.12);l.className=`snoopy-impact-line${ink?' is-ink':''}`;
+   // Bottom-centre origin sits on his feet, so each tick fans out from there.
+   l.style.cssText=`left:${x}px;top:${y-2-h}px;height:${h}px`;
+   dustLayer.current.appendChild(l);
+   const reach=size*(.32+.12*strength);
+   l.animate([{transform:`rotate(${angle}deg) translateY(${-size*.18}px) scaleY(.2)`,opacity:1},{transform:`rotate(${angle}deg) translateY(${-reach}px) scaleY(1)`,opacity:.9,offset:.45},{transform:`rotate(${angle}deg) translateY(${-reach*1.15}px) scaleY(.1)`,opacity:0}],{duration:300,easing:'cubic-bezier(.15,.7,.3,1)'}).onfinish=()=>l.remove();
   }
  }
  // Where the ground is under him right now: his surface, the surface a jump
@@ -236,7 +254,9 @@ export function SnoopyCompanion({active,building,navigate,onBuild,paused=false,o
     showPose({walking:false,kind:'wake',frame:12,facing,transform:motionTransform(-(8+10*k)+rattle,0,[1+.03*k,1-.04*k],facing)});
    }else{
     const tumble=speed>900?f.spin:Math.max(-12,Math.min(12,f.vx*.02));
-    showPose({walking:false,kind:'action',action:'swing',frame:2,facing,transform:motionTransform(tumble,0,[1-.04*Math.min(1,speed/1500),1+.06*Math.min(1,speed/1500)],1)});
+    showPose({walking:false,kind:'action',action:'swing',frame:2,facing,transform:motionTransform(tumble,0,[1,1],1)});
+    // Stretch along his flight on the cartoon layer, tallest when falling fastest.
+    driveCartoon({q:stretchFromVelocity(f.vx,f.vy)});
    }
    if(!f.landed&&f.atFloor&&r.fling.slide&&now-lastScrollAt.current>350){
     // The page stopped with him waiting at the bottom: he hops back up onto something.
@@ -244,6 +264,8 @@ export function SnoopyCompanion({active,building,navigate,onBuild,paused=false,o
    }
    if(!f.landed){r.fling={...r.fling,...f};return;}
    const impact=Math.abs(r.fling.vy),slid=r.fling.slide;r.fling=null;if(slid)r.slideEnded=now;
+   // Impact: the squash spring takes the hit, overshoots tall and settles.
+   kickCartoon({q:landingImpulse(slid?impact*.4:impact)});
    if(f.landed==='floor'){
     showEmote(impact>900?'oof':'!');plainPose();
     // Still scrolling: rest in the corner and come back once the page is quiet.
@@ -254,7 +276,7 @@ export function SnoopyCompanion({active,building,navigate,onBuild,paused=false,o
    r.routine=slid
     // A slide ends sitting, with a bump, before he stands back up.
     ?{plan:{name:'land',duration:520,steps:[{start:0,ms:200,pose:{kind:'wake',frame:12},squash:[1.1,.86]},{start:200,ms:200,pose:{kind:'wake',frame:15}},{start:400,ms:120,pose:{kind:'wake',frame:9}}]},started:now,facing}
-    :{plan:{name:'land',duration:JUMP_LAND+60,steps:[{start:0,ms:JUMP_LAND+60,pose:{kind:'action',action:'portal'},squash:[1.14,.82]}]},started:now,facing};
+    :{plan:{name:'land',duration:JUMP_LAND+60,steps:[{start:0,ms:JUMP_LAND+60,pose:{kind:'action',action:'portal'}}]},started:now,facing};
    if(impact>1100&&!slid)showEmote('oof');
    agent.current=rememberVisit(agent.current,pl.id);
    return;
@@ -268,14 +290,19 @@ export function SnoopyCompanion({active,building,navigate,onBuild,paused=false,o
    if(phase.phase==='crouch'){
     // Anticipation: he gathers himself before leaving the ground.
     pos.current={...start};target.current={...start};velocity.current={x:0,y:0};
-    const k=Math.sin(phase.progress*Math.PI/2);
-    showPose({walking:false,kind:'action',action:'portal',frame:2,facing,transform:motionTransform(0,0,[1+.08*k,1-.12*k],facing)});
+    const a=anticipation(phase.progress,{depth:.14,lean:turn?5:0,direction:turn||facing});
+    driveCartoon({q:a.q,lean:a.lean});
+    showPose({walking:false,kind:'action',action:'portal',frame:2,facing});
     return;
    }
    if(phase.phase==='air'){
     const t=phase.progress;
     pos.current=jumpPoint(start,end,t);target.current={...pos.current};velocity.current={x:0,y:0};
-    const stretch=[1-.05*Math.sin(t*Math.PI),1+.07*Math.sin(t*Math.PI)];
+    // The arc's own velocity (page-independent, so scrolling does not stretch him).
+    const ahead=jumpPoint(start,end,Math.min(1,t+.02)),behind=jumpPoint(start,end,Math.max(0,t-.02)),span=(Math.min(1,t+.02)-Math.max(0,t-.02))*j.duration/1000||1;
+    j.vy=(ahead.y-behind.y)/span;
+    driveCartoon({q:stretchFromVelocity((ahead.x-behind.x)/span*.3,j.vy)});
+    const stretch=[1,1];
     if(j.air==='walk')showPose({walking:true,kind:'walk',frame:t<.5?3:5,facing,transform:motionTransform(t<.5?-8:6,0,stretch,facing)});
     else showPose({walking:false,kind:'action',action:j.air,frame:2,facing,transform:motionTransform(t<.5?-6:8,0,stretch,facing)});
     return;
@@ -285,7 +312,9 @@ export function SnoopyCompanion({active,building,navigate,onBuild,paused=false,o
    r.perch={element:j.element,id:j.id,fx:j.fx};r.jump=null;
    // The higher he dropped from, the deeper he squashes and the more dust he kicks up.
    const drop=Math.max(0,end.y-Math.min(start.y,end.y-size*.6)),hard=Math.min(1,drop/(size*3));
-   r.routine={plan:{name:'land',duration:JUMP_LAND+Math.round(90*hard),steps:[{start:0,ms:JUMP_LAND*.6,pose:{kind:'action',action:'portal'},squash:[1.1+.08*hard,.86-.08*hard]},{start:JUMP_LAND*.6,ms:JUMP_LAND*.4+Math.round(90*hard),pose:{kind:'action',action:'portal'},squash:[.97,1.04]}]},started:now,facing};
+   // The spring takes the impact (deeper from higher), then overshoots and settles.
+   kickCartoon({q:landingImpulse(Math.max(Math.abs(j.vy||0),500+900*hard))});
+   r.routine={plan:{name:'land',duration:JUMP_LAND+Math.round(90*hard),steps:[{start:0,ms:JUMP_LAND+Math.round(90*hard),pose:{kind:'action',action:'portal'}}]},started:now,facing};
    kickDust(end.x,end.y,.4+.6*hard);
    return;
   }
@@ -355,7 +384,12 @@ export function SnoopyCompanion({active,building,navigate,onBuild,paused=false,o
       showPose({walking:false,frame:2,facing});
       if(r.next?.type==='peek'){startRoutine('peek',now,r.next.side);r.next={type:'drop',side:r.next.side};}
      }
-     else showPose({walking:true,kind:'walk',frame,facing,transform:motionTransform(sniffing,bob,[1,1],facing)});
+     else{
+      showPose({walking:true,kind:'walk',frame,facing,transform:motionTransform(sniffing,bob,[1,1],facing)});
+      // Leans into the walk, more at a trot; on arrival the lean spring
+      // follows through past upright and settles (no drive means neutral).
+      driveCartoon({lean:leanFromVelocity(facing*r.walkSpeed,{gain:1/32,max:6})});
+     }
      if(arrived)r.walkTo=null;
      agent.current=tickDrives(agent.current,dt,{moving:true});
      return;
@@ -369,7 +403,10 @@ export function SnoopyCompanion({active,building,navigate,onBuild,paused=false,o
      if(body.current)body.current.dataset.routine=R.plan.name;
      if(sample.index!==r.emoteIndex){r.emoteIndex=sample.index;if(sample.emote)showEmote(sample.emote);}
      if(sample.done){
-      r.emoteIndex=-1;endRoutine(now);if(R.plan.name==='land')react('land',650);
+      r.emoteIndex=-1;endRoutine(now);
+      // Standing up out of a landing: a small stretch up, the head dips and the
+      // tail flicks, all on springs (replaces the fixed CSS landing keyframes here).
+      if(R.plan.name==='land')kickCartoon({q:1.4,head:60,tail:-140});
       // After peeking over a ledge he hops off it.
       if(r.next?.type==='drop'){const side=r.next.side;r.next=null;if(Math.random()<.5)launch(side*190,60,{slide:true});else{showEmote('!');launch(side*190,-420);}}
      }
@@ -377,7 +414,19 @@ export function SnoopyCompanion({active,building,navigate,onBuild,paused=false,o
      const c=cursor.current,fresh=now-c.at<4000&&Math.abs(c.x-x)<420&&Math.sign(c.x-x||1)===facingNow();
      const look=fresh?Math.max(-10,Math.min(10,(c.y-(b.top-size*.75))/14)):0;
      const wag=agent.current.energy>.55?tailWag(now,{speed:.7,amplitude:6}):0;
-     showPose({walking:false,frame:2,facing:facingNow(),head:Math.round(look),tail:Math.round(wag)});
+     // Idle variety: ear flicks, tail flicks, glances and the odd yawn, at
+     // random but bounded intervals (planIdleBeat). Watching a cursor wins over a glance.
+     const cz=cartoon.current;
+     if(!cz.nextBeat)cz.nextBeat=now+2500+Math.random()*2500;
+     if(!cz.beat&&now>=cz.nextBeat&&!r.guiding){
+      const beat=planIdleBeat(Math.random,{calm:!playfulRef.current,energy:agent.current.energy});cz.nextBeat=now+beat.delay;
+      if(beat.kind==='yawn')startRoutine('yawn',now);else{cz.beat=beat;cz.beatAt=now;}
+     }
+     const beat=idleBeatOffsets(cz.beat,now-cz.beatAt);if(beat.done)cz.beat=null;
+     // The head eases toward the cursor on a spring instead of snapping to it.
+     driveCartoon({head:look});
+     const head=quantize(cz.state.head.x+(fresh&&cz.beat?.kind==='glance'?0:beat.head)),tail=quantize(wag+cz.state.tail.x+beat.tail);
+     if(!r.routine)showPose({walking:false,frame:2,facing:facingNow(),head,tail});
     }
     // Guiding: he stays put beside the project he is explaining.
     if(r.guiding)return;
@@ -485,7 +534,7 @@ export function SnoopyCompanion({active,building,navigate,onBuild,paused=false,o
  useEffect(()=>{facingRef.current=pose.facing||1;},[pose.facing]);
  useEffect(()=>{if(!sleep)autoNap.current=false;},[sleep]);
  useEffect(()=>{if(!active)return;let id,last=performance.now();const tick=now=>{
-  const dt=Math.min((now-last)/1000,.04);last=now;const action=toolAction.current;if(body.current)body.current.dataset.activity=action?`${action.kind}:${action.stage}`:scrollReturn.current?`portal:${scrollReturn.current.stage}`:'rest';let swinging=false;
+  const dt=Math.min((now-last)/1000,.04);last=now;const action=toolAction.current;const cz=cartoon.current;cz.drive={q:0,lean:0,head:0,tail:0};if(body.current)body.current.dataset.activity=action?`${action.kind}:${action.stage}`:scrollReturn.current?`portal:${scrollReturn.current.stage}`:'rest';let swinging=false;
   if(worldIntent.current&&!sleep&&!menu&&!drag.current&&!reduced){if(now-worldIntent.current.started>6000)worldIntent.current=null;else if(now-lastScrollAt.current>500){const verb=worldIntent.current.verb;if(verb==='build'&&document.querySelector('.canvas')?.getBoundingClientRect().top>=40){worldIntent.current=null;onBuild?.();}else if(verb==='ball'&&landmarks().some(n=>n.kind==='ball')){worldIntent.current=null;worldAction(verb);}}}
   let returning=scrollReturn.current;
   const nextReturn=portalTransition(returning,{type:'tick'},now);
@@ -558,9 +607,20 @@ export function SnoopyCompanion({active,building,navigate,onBuild,paused=false,o
     const step=[horizontal,vertical].find(p=>isClear(p,obstacles(),size)&&Math.hypot(p.x-pos.current.x,p.y-pos.current.y)>.01);
     if(step)result.position=step;else{const p=safePoint(pos.current.x,pos.current.y);result.position=p;result.velocity={x:0,y:0};result.moving=false;target.current={...p};}
    }
+   if(result.moving)driveCartoon({lean:leanFromVelocity(result.velocity.x,{gain:1/40,max:5})});
    pos.current=result.position;velocity.current=result.velocity;distance.current+=result.travelled;const facing=Math.abs(result.velocity.x)>5?Math.sign(result.velocity.x):null;const frame=Math.floor(distance.current/14)%8;setPose(old=>{const next={walking:result.moving,frame:result.moving?frame:2,facing:facing||old.facing};return old.walking===next.walking&&old.frame===next.frame&&old.facing===next.facing?old:next});
   }
   const side=pos.current.x>innerWidth-180?'right':pos.current.x<140?'left':'center';const panelHeight=body.current?.querySelector('.companion-menu')?.offsetHeight||300;const aboveRoom=pos.current.y-size-12,belowRoom=innerHeight-pos.current.y-12;const below=aboveRoom<panelHeight&&belowRoom>aboveRoom;if(body.current)body.current.style.setProperty('--snoopy-panel-max-height',`${Math.max(80,below?belowRoom:aboveRoom)}px`);setPlacement(old=>old.side===side&&old.below===below?old:{side,below});const presence=resolvePresence({point:pos.current,width:innerWidth,height:innerHeight,size,obstacles:obstacles(),docked:docked.current,passing:returning?.stage==='passing',dragging:!!drag.current,performing:!!toolAction.current&&toolAction.current.stage!=='approach'||scrollReturn.current?.stage==='pop'||residentActive||living&&!!(action||toolAction.current)});if(presence.docked){pos.current=presence.point;target.current={...pos.current};velocity.current={x:0,y:0};}docked.current=presence.docked;if(body.current){body.current.dataset.surface=r.fling?.slide?'slide':r.fling?'fling':r.jump?'jump':r.perch?'perch':presence.docked?'dock':'air';body.current.dataset.docked=String(presence.docked);body.current.style.transform=`translate(${pos.current.x-size/2}px,${pos.current.y-size}px)`;if(shadowRef.current){const g=groundBelow(),h=Math.max(0,g-pos.current.y),k=Math.max(.25,1-h/(size*3.2));shadowRef.current.style.transform=`translate(${pos.current.x-size*.3}px,${g-size*.045}px) scale(${k.toFixed(3)})`;shadowRef.current.style.opacity=presence.visible&&!presence.docked?(.32*k).toFixed(3):'0';}body.current.style.visibility=presence.visible?'visible':'hidden';}
+  // Cartoon layer: one spring step and at most one style write per frame.
+  // Menus, sleep, pause, dragging and reduced motion snap it straight to rest,
+  // so the drag pickup pose, freezes and reduced motion are exactly as before.
+  {const snap=reduced||!roam||sleep||menu||!!drag.current;
+   if(toolAction.current||scrollReturn.current?.stage==='pop')cz.drive={q:0,lean:0,head:0,tail:0};
+   cz.state=cartoonStep(cz.state,{...cz.drive,kick:cz.kick,snap},dt);cz.kick={};if(snap)cz.beat=null;
+   const t=cartoonTransform(cz.state,{reduced});
+   if(t!==cz.written&&cartoonRef.current){cz.written=t;cartoonRef.current.style.transform=t;}
+   const fast=r.fling&&!r.fling.slide&&r.fling.vy>1100?'fall':'';
+   if(body.current&&(body.current.dataset.fast||'')!==fast){if(fast)body.current.dataset.fast=fast;else delete body.current.dataset.fast;}}
   if(now-speechCheck.current>150){speechCheck.current=now;const bubble=body.current?.querySelector('.companion-speech');if(bubble){const b=bubble.getBoundingClientRect();bubble.style.visibility=obstacles().some(o=>b.left<o.right+4&&b.right>o.left-4&&b.top<o.bottom+4&&b.bottom>o.top-4)?'hidden':'visible';}}
   id=requestAnimationFrame(tick);
  };id=requestAnimationFrame(tick);return()=>cancelAnimationFrame(id)},[active,roam,sleep,menu,size,reduced,living]);
@@ -640,7 +700,7 @@ export function SnoopyCompanion({active,building,navigate,onBuild,paused=false,o
   const fx=Math.max(-cap,Math.min(cap,vx)),fy=Math.max(-cap,Math.min(cap,vy));
   launch(fx,fy);userAt.current=now;
   if(Math.hypot(fx,fy)>900){showEmote('!');speak(['Wheee!','Whoa!','Again!'][Math.floor(Math.random()*3)]);}
- }}if(d&&!d.moved){if(sleep){setSleep(false);speak('Okay, I’m up.')}else toggleMenu()}}} onPointerCancel={()=>{drag.current=null;setDragging(false);pos.current=safePoint(pos.current.x,pos.current.y);velocity.current={x:0,y:0};target.current={...pos.current}}} onClick={e=>{if(e.detail===0){if(sleep){setSleep(false);speak('Okay, I’m up.')}else toggleMenu()}}} onKeyDown={e=>{const v={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]}[e.key];if(v){e.preventDefault();setMenu(false);if(living)steer(v);else move(target.current.x+v[0],target.current.y+v[1]);}if(e.key==='Escape')setMenu(false)}}><span className="snoopy-performance" data-skill={toolView.tool||undefined} data-phase={toolView.phase||undefined} style={{transform:toolView.performance||(toolView.tool?undefined:pose.transform)||undefined}}><SnoopySprite action={toolView.tool?(toolView.tool==='hop'?toolView.spriteAction:toolView.tool==='dash'?undefined:toolView.tool):pose.kind==='action'?pose.action:undefined} standingFrame={toolView.spriteFrame??2} actionProgress={toolView.progress} frame={sleep?0:pose.frame} walking={!sleep&&pose.walking} standing={!sleep&&!pose.walking&&pose.kind!=='wake'} head={toolView.tool?0:pose.head||0} tail={toolView.tool?0:pose.tail||0} facing={pose.facing}/></span></button>
+ }}if(d&&!d.moved){if(sleep){setSleep(false);speak('Okay, I’m up.')}else toggleMenu()}}} onPointerCancel={()=>{drag.current=null;setDragging(false);pos.current=safePoint(pos.current.x,pos.current.y);velocity.current={x:0,y:0};target.current={...pos.current}}} onClick={e=>{if(e.detail===0){if(sleep){setSleep(false);speak('Okay, I’m up.')}else toggleMenu()}}} onKeyDown={e=>{const v={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]}[e.key];if(v){e.preventDefault();setMenu(false);if(living)steer(v);else move(target.current.x+v[0],target.current.y+v[1]);}if(e.key==='Escape')setMenu(false)}}><span ref={cartoonRef} className="snoopy-cartoon"><span className="snoopy-performance" data-skill={toolView.tool||undefined} data-phase={toolView.phase||undefined} style={{transform:toolView.performance||(toolView.tool?undefined:pose.transform)||undefined}}><SnoopySprite action={toolView.tool?(toolView.tool==='hop'?toolView.spriteAction:toolView.tool==='dash'?undefined:toolView.tool):pose.kind==='action'?pose.action:undefined} standingFrame={toolView.spriteFrame??2} actionProgress={toolView.progress} frame={sleep?0:pose.frame} walking={!sleep&&pose.walking} standing={!sleep&&!pose.walking&&pose.kind!=='wake'} head={toolView.tool?0:pose.head||0} tail={toolView.tool?0:pose.tail||0} facing={pose.facing}/></span></span></button>
  </div>
  {menu&&createPortal(<section ref={panel} id="snoopy-menu" className="snoopy-control-panel" role="dialog" aria-modal="false" aria-labelledby="snoopy-panel-title" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();closeMenu();}}}>
  <div className="snoopy-panel-heading"><div><span className="snoopy-panel-eyebrow">{playful?'YOUR LITTLE COMPANION':'YOUR HOST'}</span><h2 id="snoopy-panel-title">Snoopy</h2></div><button className="snoopy-panel-close" aria-label="Close Snoopy controls" onClick={closeMenu}>Close</button></div>
