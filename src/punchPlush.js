@@ -85,3 +85,39 @@ export const PLUSH_FORGOTTEN_MS = 30000;
 export function shouldRetrieve({ mode, visible, unseenMs, idle }) {
   return mode === 'rest' && !visible && idle && unseenMs >= PLUSH_FORGOTTEN_MS;
 }
+
+/**
+ * What a tap on Punch does. Every third tap is a backflip: right away when he is
+ * standing on a surface, queued for his landing when he is mid-hop, otherwise
+ * (docked, paused, reduced motion) the tap opens his menu as usual.
+ */
+export function tapAction(count, { living = false, perched = false, airborne = false } = {}) {
+  if (!isBackflipTap(count, { canPerform: living })) return 'menu';
+  if (perched) return 'flip';
+  if (airborne) return 'queue';
+  return 'menu';
+}
+/** A queued backflip waits for him to land, but not forever. */
+export const FLIP_QUEUE_MS = 5000;
+export function queuedFlip(queuedAt, now) {
+  if (!queuedAt) return 'none';
+  return now - queuedAt <= FLIP_QUEUE_MS ? 'run' : 'expired';
+}
+
+/**
+ * Going to get a plush that is out of sight. He walks to the end of his surface on
+ * the plush's side, then hops off the screen edge toward it (up if it is above the
+ * view, down if below). plushY is the plush's viewport y (negative when above).
+ */
+export function retrievePlan({ plushX, plushY, punchX, span, viewW, viewH, size }) {
+  const dir = plushY < viewH / 2 ? 'up' : 'down';
+  const side = plushX < punchX ? -1 : 1;
+  const edgeX = side < 0 ? span.minX : span.maxX;
+  const exit = {
+    x: clamp(edgeX + side * size * 0.8, size / 2, viewW - size / 2),
+    y: dir === 'up' ? -size * 1.6 : viewH + size * 1.6,
+  };
+  return { dir, side, edgeX, exit };
+}
+/** Timing of the trip: the hop off screen, then a moment away before he hops back with it. */
+export const RETRIEVE_TIMING = Object.freeze({ leave: 650, away: 900 });

@@ -9,9 +9,10 @@ import {portalTransition} from './punchPortal';
 import {projectList} from './projects';
 import {PunchTools} from './PunchTools';
 import {PunchSprite} from './PunchSprite';
-import {plushMarkup} from './punchRig.js';
-import {plushSize,besidePlush,setDownX,pickPlushHabit,plushLanding,isBackflipTap,shouldRetrieve} from './punchPlush.js';
-const PLUSH_HTML={__html:plushMarkup('page')};
+import {plushMarkup,detectFluff} from './punchRig.js';
+import {plushSize,besidePlush,setDownX,pickPlushHabit,plushLanding,shouldRetrieve,tapAction,queuedFlip,retrievePlan,RETRIEVE_TIMING} from './punchPlush.js';
+import {jumpPoint as arcPoint} from './punchTerrain.js';
+const PLUSH_HTML={__html:plushMarkup('page',{fluff:detectFluff()})};
 import {choosePlaygroundMoment,swingPoint,swingRotation} from './punchBrain';
 import {companionDock,resolvePresence,scrollDisposition} from './punchPresence';
 import {advanceMovement} from './punchMovement';
@@ -252,8 +253,29 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
   if(!pt){setPlushMode('with');return;}
   if(!pt.far)place(pt.x,pt.y);else el.style.visibility='hidden';
  }
+ // The errand to fetch a plush that is out of sight: a hop off the screen edge toward
+ // it, a moment away, then a hop back onto a visible surface carrying it.
+ function startErrand(plan,now){
+  const r=resident.current;r.perch=null;r.walkTo=null;r.routine=null;r.next=null;r.jump=null;r.fling=null;docked.current=false;
+  r.errand={stage:'leave',plan,from:{...pos.current},started:now};
+ }
+ function errandStep(now){
+  const r=resident.current,e=r.errand,{exit,side}=e.plan;
+  if(e.stage==='leave'){
+   const t=Math.min(1,(now-e.started)/RETRIEVE_TIMING.leave),facing=side;
+   pos.current=arcPoint(e.from,exit,t);target.current={...pos.current};velocity.current={x:0,y:0};
+   if(t<.15)showPose({walking:false,kind:'action',action:'portal',frame:2,facing,transform:motionTransform(0,0,[1.06,.9],facing)});
+   else showPose({walking:false,kind:'action',action:e.plan.dir==='up'?'ladder':'swing',frame:2,facing,transform:motionTransform(e.plan.dir==='up'?-6:8,0,[.96,1.06],facing)});
+   if(t>=1){e.stage='away';e.started=now;setPlushMode('with');}
+   return;
+  }
+  // Away, out of sight, picking it up. Then back onto something the visitor can see.
+  if(now-e.started<RETRIEVE_TIMING.away)return;
+  r.errand=null;
+  if(relocate(now,{nearby:true})){r.next={type:'plush',habit:'carried'};showEmote('♥');}
+ }
  function callPunch(){const q=plush.current;if(q.mode!=='rest')return;q.fetchAt=performance.now();userAt.current=performance.now();}
- function leavePerch(){const r=resident.current;r.perch=null;r.jump=null;r.walkTo=null;r.routine=null;r.fling=null;r.next=null;r.offSince=0;plainPose();}
+ function leavePerch(){const r=resident.current;r.errand=null;r.perch=null;r.jump=null;r.walkTo=null;r.routine=null;r.fling=null;r.next=null;r.offSince=0;plainPose();}
  // Thrown, dropped, or stepping off a ledge: real gravity until something catches him.
  function launch(vx,vy,{slide=false}={}){
   const r=resident.current,now=performance.now(),fromEl=slide?r.perch?.element||null:null;r.perch=null;r.jump=null;r.walkTo=null;r.routine=null;r.next=null;docked.current=false;
@@ -319,6 +341,7 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
  function residentStep(now,dt,frozen){
   const r=resident.current,edge=size/2+12;
   scanTerrain();
+  if(r.errand){errandStep(now);return;}
   if(r.fling?.slide&&now<r.fling.sitUntil){
    // Sitting down at the top of the slide; the page may still carry him.
    const shift=window.scrollY-(r.fling.scrollY??window.scrollY);r.fling.scrollY=window.scrollY;r.fling.y-=shift;
@@ -462,6 +485,7 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
       showPose({walking:false,frame:2,facing});
       if(r.next?.type==='peek'){startRoutine('peek',now,r.next.side);r.next={type:'drop',side:r.next.side};}
       else if(r.next?.type==='plush')plushArrive(r.next.habit,now);
+      else if(r.next?.type==='retrieve'){const plan=r.next.plan;r.next=null;startErrand(plan,now);}
      }
      else showPose({walking:true,kind:'walk',frame,facing,transform:motionTransform(sniffing,bob,[1,1],facing)});
      agent.current=tickDrives(agent.current,dt,{moving:true});
@@ -497,7 +521,15 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
      if(q.fetchAt&&now>=q.fetchAt){q.fetchAt=0;if(q.mode==='rest'&&plushVisible(q.pt)){r.routine=null;r.next=null;showEmote('!');if(plushHabit(q.element===p.element?'hug':'visit',now))return;}}
      // Left out of sight for a long while: he goes and gets it.
      if(q.mode==='rest'){const vis=plushVisible(q.pt);if(vis)q.unseenSince=0;else if(!q.unseenSince)q.unseenSince=now;
-      if(!r.routine&&shouldRetrieve({mode:q.mode,visible:vis,unseenMs:now-q.unseenSince,idle:now>=agent.current.until})){setPlushMode('with');showEmote('♥');}}
+      if(!r.routine&&q.pt&&shouldRetrieve({mode:q.mode,visible:vis,unseenMs:now-q.unseenSince,idle:now>=agent.current.until})){
+       // He goes and gets it: walks to the end of his surface on its side, then hops off toward it.
+       const plan=retrievePlan({plushX:q.pt.x,plushY:q.pt.y,punchX:x,span:{minX,maxX},viewW:innerWidth,viewH:innerHeight,size});
+       q.unseenSince=0;showEmote('!');agent.current=settle(agent.current,now,20000);
+       if(Math.abs(plan.edgeX-x)>2){r.walkTo=plan.edgeX-b.left;r.walkSpeed=125;r.next={type:'retrieve',plan};}else startErrand(plan,now);
+       return;
+      }}
+     // A backflip asked for mid-hop runs as soon as he has landed.
+     if(r.flipQueuedAt&&!r.routine){const state=queuedFlip(r.flipQueuedAt,now);r.flipQueuedAt=0;if(state==='run'){startRoutine('backflip',now);agent.current={...agent.current,until:Infinity};return;}}
     }
     const host=hover.current.host,hovered=host?.isConnected?r.platforms.find(q=>host.contains(q.element)):null,c=cursor.current;
     const result=decide(agent.current,{now,platformId:p.id,otherPlatforms:r.platforms.filter(q=>q.element!==p.element).length,cursor:{x:c.x,y:c.y,ageMs:now-c.at},punch:pos.current,span:{minX,maxX},userIdleMs:now-userAt.current,hover:hovered?{id:hovered.id,ms:now-hover.current.at}:null,size,calm:!playfulRef.current,roomy:b.right-b.left>=ROOMY*size});
@@ -743,7 +775,7 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
   return true;
  }
  function improvise(){const world=landmarks();const choice=choosePlaygroundMoment({canAct:active&&roam&&!sleep,reduced,hasBall:world.some(n=>n.kind==='ball'),hasProject:world.some(n=>n.kind==='project'),lastAction:lastSkill.current});if(choice==='dance')startMove(lastSkill.current==='hop'?'dash':'hop');else if(choice)worldAction(choice);}
- function dance(){stopAction();setMenu(false);menuOpen.current=false;setSleep(false);lastSkill.current='dance';react('dance',2200);speak('A little victory dance.');}
+ function dance(){stopAction();setMenu(false);menuOpen.current=false;setSleep(false);lastSkill.current='dance';const r=resident.current;if(livingRef.current&&r.perch){r.walkTo=null;r.next=null;startRoutine('dance',performance.now());agent.current={...agent.current,until:Infinity};}else react('dance',2200);speak('A little victory dance.');}
  function pet(){if(roam&&!sleep&&!reduced&&startMove('bow',true))return;stopAction();setMenu(false);setSleep(false);setPetting(true);speak('That’s the spot.');clearTimeout(petTimer.current);petTimer.current=setTimeout(()=>setPetting(false),700)}
  function showProject(){setMenu(false);setSleep(false);const ids=projectList.map(p=>`project-${p.id}`);const id=ids[tour.current++%ids.length];navigate(id);if(living){resident.current.prefer=document.getElementById(id);agent.current=settle(agent.current,performance.now(),3000);}else move(innerWidth-65,innerHeight-90);speak(chapters[id]||'Let’s take a look at this one.');}
  if(!active)return null;
@@ -752,7 +784,7 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
  <span className="punch-dock-label" aria-hidden="true">Punch · drag me</span>
  {sleep&&<span className="companion-sleep-mark" aria-hidden="true">Z z</span>}
  <span className="punch-slide-trail" aria-hidden="true"/>{emote&&<span key={emote.key} className="punch-emote" aria-hidden="true">{emote.symbol}</span>}{speech&&!menu&&!scrollReturn.current&&toolView.tool!=='swing'&&<p className="companion-speech" aria-live="polite">{speech}</p>}
- <button className="companion-character" aria-label={sleep?'Wake Punch companion':'Interact with Punch'} aria-expanded={menu} aria-controls="punch-menu" title="Drag Punch to move him. Click for his controls." onDragStart={e=>e.preventDefault()} onPointerDown={e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();const heldPerch=resident.current.perch,wasFree=!resident.current.jump&&!resident.current.fling;leavePerch();stopAction(true);docked.current=false;target.current={...pos.current};velocity.current={x:0,y:0};e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,ox:pos.current.x,oy:pos.current.y,moved:false,perch:wasFree?heldPerch:null};}} onPointerMove={e=>{const d=drag.current;if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.hypot(dx,dy)>5)d.moved=true;d.samples=[...(d.samples||[]),{x:e.clientX,y:e.clientY,t:performance.now()}].slice(-6);if(d.moved){if(!d.lifted){d.lifted=true;if(plush.current.mode==='with'&&livingRef.current)setPlushMode('falling',{x:pos.current.x,y:pos.current.y-2,vy:0,landing:null});}const s0=d.samples[d.samples.length-2],s1=d.samples[d.samples.length-1];if(s0&&s1&&s1.t>s0.t)setDragSwing(Math.max(-22,Math.min(22,-(s1.x-s0.x)/(s1.t-s0.t)*20)));body.current?.style.setProperty('--pickup-lean',`${Math.max(-14,Math.min(14,dx*.12))}deg`);setDragging(true);setMenu(false);menuOpen.current=false;setSleep(false);setSpeech('');pos.current=clampPoint({x:d.ox+dx,y:d.oy+dy},innerWidth,innerHeight,size);target.current={...pos.current};velocity.current={x:0,y:0};setPose({walking:false,frame:2,facing:dx<0?-1:1});}}} onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);const d=drag.current;drag.current=null;setDragging(false);setDragSwing(0);if(d?.moved){if(!living){react('land',650);pos.current=safePoint(pos.current.x,pos.current.y);}target.current={...pos.current};velocity.current={x:0,y:0};
+ <button className="companion-character" aria-label={sleep?'Wake Punch companion':'Interact with Punch'} aria-expanded={menu} aria-controls="punch-menu" title="Drag Punch to move him. Click for his controls." onDragStart={e=>e.preventDefault()} onPointerDown={e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();const heldPerch=resident.current.perch,wasFree=!resident.current.jump&&!resident.current.fling;leavePerch();stopAction(true);docked.current=false;target.current={...pos.current};velocity.current={x:0,y:0};e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,ox:pos.current.x,oy:pos.current.y,moved:false,perch:wasFree?heldPerch:null,air:!wasFree};}} onPointerMove={e=>{const d=drag.current;if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.hypot(dx,dy)>5)d.moved=true;d.samples=[...(d.samples||[]),{x:e.clientX,y:e.clientY,t:performance.now()}].slice(-6);if(d.moved){if(!d.lifted){d.lifted=true;if(plush.current.mode==='with'&&livingRef.current)setPlushMode('falling',{x:pos.current.x,y:pos.current.y-2,vy:0,landing:null});}const s0=d.samples[d.samples.length-2],s1=d.samples[d.samples.length-1];if(s0&&s1&&s1.t>s0.t)setDragSwing(Math.max(-22,Math.min(22,-(s1.x-s0.x)/(s1.t-s0.t)*20)));body.current?.style.setProperty('--pickup-lean',`${Math.max(-14,Math.min(14,dx*.12))}deg`);setDragging(true);setMenu(false);menuOpen.current=false;setSleep(false);setSpeech('');pos.current=clampPoint({x:d.ox+dx,y:d.oy+dy},innerWidth,innerHeight,size);target.current={...pos.current};velocity.current={x:0,y:0};setPose({walking:false,frame:2,facing:dx<0?-1:1});}}} onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);const d=drag.current;drag.current=null;setDragging(false);setDragSwing(0);if(d?.moved){if(!living){react('land',650);pos.current=safePoint(pos.current.x,pos.current.y);}target.current={...pos.current};velocity.current={x:0,y:0};
  if(living){
   // Release speed comes from the last ~100 ms of the drag, so a flick throws him.
   const now=performance.now(),recent=(d.samples||[]).filter(q=>now-q.t<110),a=recent[0],z=recent[recent.length-1];
@@ -760,7 +792,7 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
   const fx=Math.max(-cap,Math.min(cap,vx)),fy=Math.max(-cap,Math.min(cap,vy));
   launch(fx,fy);userAt.current=now;
   if(Math.hypot(fx,fy)>900){showEmote('!');speak(['Wheee!','Whoa!','Again!'][Math.floor(Math.random()*3)]);}
- }}if(d&&!d.moved){if(sleep){setSleep(false);speak('Okay, I’m up.')}else{clicks.current++;if(isBackflipTap(clicks.current,{canPerform:livingRef.current&&!!d.perch?.element?.isConnected})){if(menuOpen.current){setMenu(false);menuOpen.current=false;}resident.current.perch=d.perch;backflip();}else toggleMenu();}}}} onPointerCancel={()=>{drag.current=null;setDragging(false);pos.current=safePoint(pos.current.x,pos.current.y);velocity.current={x:0,y:0};target.current={...pos.current}}} onClick={e=>{if(e.detail===0){if(sleep){setSleep(false);speak('Okay, I’m up.')}else toggleMenu()}}} onKeyDown={e=>{const v={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]}[e.key];if(v){e.preventDefault();setMenu(false);if(living)steer(v);else move(target.current.x+v[0],target.current.y+v[1]);}if(e.key==='Escape')setMenu(false)}}><span className="punch-performance" data-skill={toolView.tool||undefined} data-phase={toolView.phase||undefined} style={{transform:toolView.performance||(toolView.tool?undefined:pose.transform)||undefined}}><PunchSprite action={toolView.tool?(toolView.tool==='hop'?toolView.spriteAction:toolView.tool==='dash'?undefined:toolView.tool):pose.kind==='action'?pose.action:undefined} standingFrame={toolView.spriteFrame??2} actionProgress={toolView.progress} frame={sleep?0:pose.frame} walking={!sleep&&pose.walking} standing={!sleep&&!pose.walking&&pose.kind!=='wake'} head={toolView.tool?0:pose.head||0} tail={toolView.tool?0:pose.tail||0} facing={pose.facing} move={!toolView.tool&&pose.kind==='punch'?pose.move:undefined} moveProgress={pose.progress||0} dragging={dragging} swing={dragSwing} sleeping={sleep} calm={paused||reduced} withPlush={plushWith}/></span></button>
+ }}if(d&&!d.moved){if(sleep){setSleep(false);speak('Okay, I’m up.')}else{clicks.current++;const act=tapAction(clicks.current,{living:livingRef.current,perched:!!d.perch?.element?.isConnected,airborne:d.air});if(act!=='menu'&&menuOpen.current){setMenu(false);menuOpen.current=false;}if(act==='flip'){resident.current.perch=d.perch;backflip();}else if(act==='queue'){resident.current.flipQueuedAt=performance.now();showEmote('!');}else toggleMenu();}}}} onPointerCancel={()=>{drag.current=null;setDragging(false);pos.current=safePoint(pos.current.x,pos.current.y);velocity.current={x:0,y:0};target.current={...pos.current}}} onClick={e=>{if(e.detail===0){if(sleep){setSleep(false);speak('Okay, I’m up.')}else toggleMenu()}}} onKeyDown={e=>{const v={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]}[e.key];if(v){e.preventDefault();setMenu(false);if(living)steer(v);else move(target.current.x+v[0],target.current.y+v[1]);}if(e.key==='Escape')setMenu(false)}}><span className="punch-performance" data-skill={toolView.tool||undefined} data-phase={toolView.phase||undefined} style={{transform:toolView.performance||(toolView.tool?undefined:pose.transform)||undefined}}><PunchSprite action={toolView.tool?(toolView.tool==='hop'?toolView.spriteAction:toolView.tool==='dash'?undefined:toolView.tool):pose.kind==='action'?pose.action:undefined} standingFrame={toolView.spriteFrame??2} actionProgress={toolView.progress} frame={sleep?0:pose.frame} walking={!sleep&&pose.walking} standing={!sleep&&!pose.walking&&pose.kind!=='wake'} head={toolView.tool?0:pose.head||0} tail={toolView.tool?0:pose.tail||0} facing={pose.facing} move={!toolView.tool&&pose.kind==='punch'?pose.move:undefined} moveProgress={pose.progress||0} dragging={dragging} swing={dragSwing} sleeping={sleep} calm={paused||reduced} withPlush={plushWith}/></span></button>
  </div>
  {menu&&createPortal(<section ref={panel} id="punch-menu" className="punch-control-panel" role="dialog" aria-modal="false" aria-labelledby="punch-panel-title" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();closeMenu();}}}>
  <div className="punch-panel-heading"><div><span className="punch-panel-eyebrow">{playful?'YOUR LITTLE COMPANION':'YOUR HOST'}</span><h2 id="punch-panel-title">Punch</h2></div><button className="punch-panel-close" aria-label="Close Punch controls" onClick={closeMenu}>Close</button></div>

@@ -71,3 +71,29 @@ test('his own routines: a long hug, glancing back, and the backflip',()=>{
  // Only the playful mood throws in backflips on its own.
  assert.ok(MOODS.playful.backflip>0&&!MOODS.host.backflip&&!MOODS.tired.backflip);
 });
+
+import {tapAction,queuedFlip,FLIP_QUEUE_MS,retrievePlan,RETRIEVE_TIMING} from '../src/punchPlush.js';
+
+test('a third tap mid-hop queues the backflip for his landing; other taps keep the menu',()=>{
+ assert.equal(tapAction(3,{living:true,perched:true}),'flip');
+ assert.equal(tapAction(3,{living:true,airborne:true}),'queue');
+ assert.equal(tapAction(3,{living:true}),'menu','docked in his corner: the menu, as before');
+ assert.equal(tapAction(3,{living:false,airborne:true}),'menu','paused or reduced motion: the menu');
+ for(const n of [1,2,4,5])assert.equal(tapAction(n,{living:true,airborne:true}),'menu');
+ assert.equal(queuedFlip(0,100),'none');
+ assert.equal(queuedFlip(1000,1000+FLIP_QUEUE_MS),'run');
+ assert.equal(queuedFlip(1000,1001+FLIP_QUEUE_MS),'expired','a stale request is dropped');
+});
+
+test('fetching a plush out of sight: walk to the near end of the surface, then hop off toward it',()=>{
+ const base={punchX:400,span:{minX:150,maxX:650},viewW:1200,viewH:800,size:100};
+ const up=retrievePlan({...base,plushX:900,plushY:-1500});
+ assert.equal(up.dir,'up');assert.equal(up.side,1);assert.equal(up.edgeX,650);
+ assert.ok(up.exit.y<-100,'leaves past the top edge');assert.ok(up.exit.x>650&&up.exit.x<=1150);
+ const down=retrievePlan({...base,plushX:100,plushY:2600});
+ assert.equal(down.dir,'down');assert.equal(down.edgeX,150);
+ assert.ok(down.exit.y>900,'leaves past the bottom edge');assert.ok(down.exit.x>=50&&down.exit.x<150);
+ // Hidden under the header counts as above.
+ assert.equal(retrievePlan({...base,plushX:400,plushY:40}).dir,'up');
+ assert.ok(RETRIEVE_TIMING.leave>0&&RETRIEVE_TIMING.away>0&&RETRIEVE_TIMING.away<2000,'only a brief moment out of view');
+});

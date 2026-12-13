@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef } from 'react';
-import { rigMarkup, queryParts, applyPose } from './punchRig.js';
+import { rigMarkup, queryParts, applyPose, detectFluff } from './punchRig.js';
 import { spritePose, smoothPose, SMOOTHED } from './punchPoses.js';
 
 // Punch as a jointed SVG puppet. Takes the same props the engine always passed to
@@ -16,7 +16,7 @@ export function PunchSprite(props) {
   const latest = useRef(props);
   latest.current = props;
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const markup = useMemo(() => ({ __html: rigMarkup(uid) }), [uid]);
+  const markup = useMemo(() => ({ __html: rigMarkup(uid, { fluff: detectFluff() }) }), [uid]);
   useEffect(() => {
     const el = host.current;
     if (!el) return undefined;

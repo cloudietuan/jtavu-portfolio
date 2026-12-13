@@ -80,3 +80,21 @@ test('smoothing eases joints but closes eyes at once',()=>{
  const walk=walkPose(Math.PI/2);assert.ok(walk.legFront>25);
  assert.ok(hugPose(0,{still:true}).armFront<-50,'arms wrap round the plush');
 });
+
+import {shouldUseFluff,stripFluff} from '../src/punchRig.js';
+
+test('the fur filter is skipped on data-saving, slower or reduced-motion devices',()=>{
+ assert.equal(shouldUseFluff({cores:8,memory:8}),true);
+ assert.equal(shouldUseFluff({}),true,'unknown cores and memory do not count against him');
+ assert.equal(shouldUseFluff({cores:4,memory:8}),false);
+ assert.equal(shouldUseFluff({cores:8,memory:4}),false);
+ assert.equal(shouldUseFluff({cores:8,memory:2}),false);
+ assert.equal(shouldUseFluff({cores:12,memory:undefined}),true);
+ assert.equal(shouldUseFluff({cores:12,memory:8,reducedData:true}),false);
+ assert.equal(shouldUseFluff({cores:12,memory:8,reducedMotion:true}),false);
+ const plain=rigMarkup('z',{fluff:false});
+ assert.ok(!plain.includes('filter'),'plain shapes, no filter left');
+ for(const part of PARTS)assert.ok(plain.includes(`data-part="${part}"`),part);
+ assert.equal(stripFluff(rigMarkup('z')),plain);
+ assert.ok(!plushMarkup('w',{fluff:false}).includes('filter'));
+});

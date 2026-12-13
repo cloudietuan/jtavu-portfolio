@@ -37,6 +37,33 @@ export function plushShapes(f) {
     <path d="M-4 -53 Q 0 -50.5 4 -53" fill="none" stroke="#7a3a18" stroke-width="1.3" stroke-linecap="round"/>`;
 }
 
+// The wispy fur is an SVG turbulence filter on every limb. It is the costly part of
+// drawing him, so slower or data-saving devices (and reduced motion) get plain shapes.
+export function shouldUseFluff({ reducedData = false, reducedMotion = false, cores, memory } = {}) {
+  if (reducedData || reducedMotion) return false;
+  if (Number.isFinite(cores) && cores <= 4) return false;
+  if (Number.isFinite(memory) && memory <= 4) return false;
+  return true;
+}
+let fluffDecision;
+/** Reads the device once: prefers-reduced-data, prefers-reduced-motion, cores and memory. */
+export function detectFluff() {
+  if (fluffDecision !== undefined) return fluffDecision;
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const mq = (q) => { try { return !!window.matchMedia?.(q).matches; } catch { return false; } };
+  fluffDecision = shouldUseFluff({
+    reducedData: mq('(prefers-reduced-data: reduce)'),
+    reducedMotion: mq('(prefers-reduced-motion: reduce)'),
+    cores: navigator.hardwareConcurrency,
+    memory: navigator.deviceMemory,
+  });
+  return fluffDecision;
+}
+/** Plain shapes: the same drawing without the fur filter. */
+export function stripFluff(markup) {
+  return markup.replace(/ filter="url\(#[^)]*\)"/g, '').replace(/<filter [\s\S]*?<\/filter>/g, '');
+}
+
 function fluffFilter(id) {
   // Soft, wispy edges for the fur. Small scale keeps it cheap to draw.
   return `<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%">
@@ -46,7 +73,8 @@ function fluffFilter(id) {
 }
 
 // ids must be unique per instance: several Punch drawings can share one page.
-export function rigMarkup(uid = 'p') {
+export function rigMarkup(uid = 'p', { fluff = true } = {}) {
+  if (!fluff) return stripFluff(rigMarkup(uid));
   const f = `punch-fluff-${uid}`, coat = `punch-coat-${uid}`, crown = `punch-crown-${uid}`;
   return `<svg class="punch-svg" viewBox="${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}" aria-hidden="true" focusable="false">
   <defs>
@@ -111,7 +139,8 @@ export function rigMarkup(uid = 'p') {
 
 // The plush on its own, for the page. Origin (its feet) is the bottom centre of the box.
 export const PLUSH_VIEW = Object.freeze({ x: -50, y: -92, w: 100, h: 100 });
-export function plushMarkup(uid = 'q') {
+export function plushMarkup(uid = 'q', { fluff = true } = {}) {
+  if (!fluff) return stripFluff(plushMarkup(uid));
   const f = `plush-fluff-${uid}`;
   return `<svg class="plush-svg" viewBox="${PLUSH_VIEW.x} ${PLUSH_VIEW.y} ${PLUSH_VIEW.w} ${PLUSH_VIEW.h}" aria-hidden="true" focusable="false">
   <defs>${fluffFilter(f)}</defs>
