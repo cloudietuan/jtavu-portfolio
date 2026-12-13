@@ -123,6 +123,13 @@ const BUILDERS={
   steps.push({ms:150,pose:act('portal'),squash:[1.1,.86],emote:'!'},{ms:300,pose:stand});
   return steps;
  },
+ // An idle yawn from the cartoon layer's idle beats (not a mood routine): head
+ // tips back as he stretches tall, holds, then a contented sit-smile. No new
+ // art: there is no open-mouth frame, so the head and body carry the yawn.
+ yawn(random){
+  return [{ms:between(random,180,260),pose:stand,head:-4,squash:[1.03,.97]},{ms:between(random,650,900),pose:stand,head:-11,squash:[.95,1.06],lift:2},
+   {ms:between(random,220,320),pose:stand,head:-6},{ms:between(random,500,800),pose:wake(pick(random,POSES.sitSmile))},{ms:160,pose:wake(POSES.sitUp)},{ms:140,pose:stand}];
+ },
  chaseTail(random){
   const spins=5+Math.floor(random()*4),steps=[];
   for(let i=0;i<spins;i++)steps.push({ms:110,pose:{kind:'walk',frame:(i*3)%8},flip:true,lift:i%2?6:2});

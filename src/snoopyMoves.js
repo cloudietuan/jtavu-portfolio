@@ -1,5 +1,6 @@
 import {clampPoint,isClear} from './snoopySafety.js';
 import {clearTravel} from './snoopyWorld.js';
+import {volumeScale,anticipation} from './snoopyCartoon.js';
 
 const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
 const ease=t=>t*t*(3-2*t);
@@ -22,14 +23,25 @@ export function sampleCharacterMove(plan,beat,elapsed,facing=1){
  if(kind==='hop'){
   point.y-=Math.sin(t*Math.PI)*plan.height;
   if(beat.phase==='prepare'||beat.phase==='recover')spriteAction='portal';
-  else{frame=t<.5?3:5;transform=`rotate(${Math.sin(t*Math.PI*2)*5}deg) scale(.96,1.04)`;}
+  else{
+   // Stretch follows vertical speed: tall at take-off and touch-down, round at the apex.
+   const [sx,sy]=volumeScale(plan.height?Math.abs(Math.cos(t*Math.PI))*.07:.02);
+   frame=t<.5?3:5;transform=`rotate(${(Math.sin(t*Math.PI*2)*5).toFixed(2)}deg) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
+  }
  }
  if(kind==='dash'&&beat.phase==='act'){
   const outbound=t<.5,lap=outbound?t*2:(1-t)*2;
   point=mix(start,end,ease(lap));walking=true;frame=Math.floor(elapsed/68)%8;
   direction=(end.x>=start.x?1:-1)*(outbound?1:-1);
   const lean=Math.sin(t*Math.PI)*9*direction;
-  transform=`rotate(${lean}deg) scale(1.02,.98)`;
+  const [sx,sy]=volumeScale(-.02-.03*Math.sin(t*Math.PI));
+  transform=`rotate(${lean.toFixed(2)}deg) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
+ }
+ if(kind==='dash'&&beat.phase==='prepare'&&end.x!==start.x){
+  // Anticipation: he rocks back away from the runway before the zoomies.
+  const a=anticipation(Math.sin(beat.phaseProgress*Math.PI/2),{depth:.08,lean:6,direction:Math.sign(end.x-start.x)});
+  const [sx,sy]=volumeScale(a.q);
+  transform=`rotate(${a.lean.toFixed(2)}deg) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
  }
  if(kind==='bow')transform='none';
 

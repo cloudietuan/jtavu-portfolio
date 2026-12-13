@@ -1,3 +1,4 @@
+import {volumeScale} from './snoopyCartoon.js';
 // Each skill has one clock: anticipation, contact/action, then recovery.
 // The companion owns interruption; a cancelled clock can never resume itself.
 export const SNOOPY_SKILLS=Object.freeze({
@@ -11,6 +12,8 @@ export const SNOOPY_SKILLS=Object.freeze({
  hammer:Object.freeze({prepare:320,act:1500,recover:360}),
 });
 const clamp=n=>Math.max(0,Math.min(1,n));
+// Four decimals, and never -0, so transforms stay short and stable.
+const r4=n=>{const v=Math.round(n*1e4)/1e4;return v===0?0:v;};
 export function skillBeat(kind,elapsed){
  const spec=SNOOPY_SKILLS[kind];
  if(!spec)throw new Error(`Unknown Snoopy skill: ${kind}`);
@@ -24,16 +27,17 @@ export function skillBeat(kind,elapsed){
  let x=1,y=1,lift=0,rotation=0;
  if(phase==='prepare'){
   const breath=Math.sin(phaseProgress*Math.PI);
-  x=1+breath*.045;y=1-breath*.07;
+  // Volume-preserving: scaleX*scaleY stays 1 while he gathers himself.
+  [x,y]=volumeScale(-breath*.06);
   rotation=(kind==='swing'?-5:kind==='ball'?-4:2)*breath;
  }else if(phase==='act'&&kind==='ball'){
   const kick=Math.max(0,1-Math.abs(progress-.18)/.15);
-  lift=-kick*5;rotation=-kick*12;x=1+kick*.025;y=1-kick*.025;
+  lift=-kick*5;rotation=-kick*12;[x,y]=volumeScale(-kick*.025);
  }else if(phase==='recover'){
   const bounce=Math.sin(phaseProgress*Math.PI*2)*(1-phaseProgress);
-  x=1+bounce*.09;y=1-bounce*.12;lift=-Math.max(0,-bounce)*8;
+  [x,y]=volumeScale(-bounce*.11);lift=-Math.max(0,-bounce)*8;
  }
  return {phase,phaseProgress,progress,done:time>=finish,
   opacity:phase==='prepare'?clamp(phaseProgress*3):phase==='recover'?1-phaseProgress:1,
-  transform:`translateY(${lift}px) rotate(${rotation}deg) scale(${x},${y})`};
+  transform:`translateY(${r4(lift)}px) rotate(${r4(rotation)}deg) scale(${r4(x)},${r4(y)})`};
 }
