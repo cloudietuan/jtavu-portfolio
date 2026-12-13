@@ -28,7 +28,7 @@ Extras: a jump menu (press K), an animated pixel cursor, comic sound-effect pops
 
 - React 19 and Vite. Styles are in `src/styles.css` and `src/comic.css`.
 - Scroll animation uses GSAP (ScrollTrigger, SplitText) and Lenis, the same tools landonorris.com uses. Phones pin fewer sections, and everything respects the reduced-motion setting.
-- Snoopy is drawn on a canvas from sprite sheets. His behaviour (terrain, routines, physics) lives in the `src/snoopy*.js` files.
+- Snoopy is drawn on a canvas from sprite sheets. His behaviour (terrain, routines, physics, cartoon springs) lives in the `src/snoopy*.js` files.
 - All content comes from `src/experience.js`, `src/projects.js` and `src/hall.js`. Nothing on the site is invented.
 
 ## Deploying the live site
