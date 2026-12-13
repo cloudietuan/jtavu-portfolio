@@ -1,6 +1,6 @@
 # JTAVU portfolio
 
-John Vu's marketing portfolio (UC Berkeley '30, Economics and Data Science): a comic-strip site that opens with a doghouse intro, has an interactive Snoopy companion, and tells the story of marketing done in person.
+John Vu's marketing portfolio (UC Berkeley '30, Economics and Data Science): a comic-strip site that opens with a little-house intro, has an interactive companion called Punch, and tells the story of marketing done in person.
 
 **Live site:** https://cloudietuan.github.io/jtavu-portfolio/
 
@@ -8,7 +8,7 @@ John Vu's marketing portfolio (UC Berkeley '30, Economics and Data Science): a c
 
 In page order:
 
-- **Doghouse intro.** Snoopy wakes up and swings a roller blind open to reveal the site. Direct links such as `/#work` skip it.
+- **Intro.** Punch wakes up in his little house, hugging his orangutan plush, and swings a roller blind open to reveal the site. Direct links such as `/#work` skip it.
 - **CREATOR hero.** A comic-cover city behind the CREATOR word, draggable props, the line "Marketing for small businesses." and a live "Right now" status.
 - **In-person story** (`src/InPerson.jsx`). Scroll storytelling adapted from landonorris.com, in the comic style:
   - a pinned black panel where two lines slide opposite ways past John's polaroid while his name writes itself
@@ -28,7 +28,7 @@ Extras: a jump menu (press K), an animated pixel cursor, comic sound-effect pops
 
 - React 19 and Vite. Styles are in `src/styles.css` and `src/comic.css`.
 - Scroll animation uses GSAP (ScrollTrigger, SplitText) and Lenis, the same tools landonorris.com uses. Phones pin fewer sections, and everything respects the reduced-motion setting.
-- Snoopy is drawn on a canvas from sprite sheets. His behaviour (terrain, routines, physics) lives in the `src/snoopy*.js` files.
+- Punch is a jointed SVG puppet (`src/punchRig.js`, poses in `src/punchPoses.js`, drawn by `src/PunchSprite.jsx`). His behaviour (terrain, routines, physics, his plush) lives in the `src/punch*.js` files. Credits for his likeness: `CREDITS.md`.
 - All content comes from `src/experience.js`, `src/projects.js` and `src/hall.js`. Nothing on the site is invented.
 
 ## Deploying the live site
@@ -52,7 +52,7 @@ npm ci
 npm run dev -- --host 127.0.0.1 --port 4175
 ```
 
-Open http://127.0.0.1:4175/. The root opens the doghouse introduction; `/#top` opens Creator directly and `/#work` opens selected work.
+Open http://127.0.0.1:4175/. The root opens the introduction; `/#top` opens Creator directly and `/#work` opens selected work.
 
 ## Build and verify
 
@@ -65,16 +65,16 @@ Build first: the packaging tests check the generated output. The build compiles 
 
 ## Character interactions
 
-Use the Snoopy header button for controls. Drag the character to reposition him. Quick tricks include Hop, Zoomies, and Take a bow. The bow articulates his torso, neck, and paws while keeping his feet planted. Additional actions include a project guide, ball play, camera framing, ladder, rope swing, and helping reveal a real project addition.
+Use the Punch header button for controls. Drag him to pick him up (he dangles) and let go to drop him onto the surface below. Quick tricks include Hop, Zoomies, Take a bow and Backflip; every third tap on him is a backflip too. His orangutan plush lives on the page: he hugs it, carries it around and sits by it glancing back, and if you drag it somewhere he goes to find it. Additional actions include a project guide, ball play, camera framing, ladder, rope swing, and helping reveal a real project addition.
 
-By default he lives on the page: he stands on headings, project images and canvas props, rides them as you scroll, strolls, hops between surfaces, follows a nearby cursor, visits a project you linger on, and naps when you go idle. If his surface scrolls away he waits in the corner dock and hops back on once the page is quiet. "Keep Snoopy in his corner" in his panel restores the earlier dock-only behavior. Direct interaction interrupts performances; pause, nap, keyboard controls, and reduced-motion preferences remain available.
+By default he lives on the page: he stands on headings, project images and canvas props, rides them as you scroll, strolls, hops between surfaces, follows a nearby cursor, visits a project you linger on, and naps when you go idle. If his surface scrolls away he waits in the corner dock and hops back on once the page is quiet. "Keep Punch in his corner" in his panel restores the earlier dock-only behavior. Direct interaction interrupts performances; pause, nap, keyboard controls, and reduced-motion preferences remain available.
 
 These are authored character behaviors, not an AI or self-learning system. The character’s animation and broader playground experience remain in development. See `AGENTS.md` for current design constraints and `design-qa.md` for verification history.
 
 ## Project structure
 
 - `src/`: portfolio, character renderer, behavior, and controls.
-- `homepage-src/`: preserved original doghouse introduction.
+- `homepage-src/`: the introduction (Punch's little house); built into `public/homepage/`.
 - `public/`: portfolio artwork and character assets.
 - `tests/`: movement, safety, timing, and hosting checks.
 - `demos/`, `tools/`: the in-person demo page and the script that builds the live-site bundle.
