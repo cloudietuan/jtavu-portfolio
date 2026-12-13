@@ -132,12 +132,12 @@ export function IntroBlind({frameRef,leaving,dropIn,onRaiseStart,onRaised,onHand
  }
 
  return <><div ref={panel} className={`intro-blind ${reduced&&leaving?'is-fading':''} ${pulled?'is-pulled':''}`} style={pulled?{transform:`translateY(${pulled}px)`}:undefined}>
-  <iframe ref={frameRef} className="homepage-intro" src="/homepage/index.html" title="JTAVU doghouse introduction" onLoad={()=>frameRef.current?.focus()}/>
+  <iframe ref={frameRef} className="homepage-intro" src="/homepage/index.html" title="JTAVU introduction" onLoad={()=>frameRef.current?.focus()}/>
   <div className="intro-blind-hem" aria-hidden="true"/>
   <button className="intro-blind-pull" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={e=>{if(e.detail===0)raise(0);}} aria-label="Raise the intro and show the website">
    <span ref={tab} className="intro-blind-tab"/>
   </button>
  </div>
- {swinging&&<div ref={dustBox} className="blind-dust-layer" aria-hidden="true"/>}{swinging&&<div ref={kid}  className="blind-punch" data-stunt={stunt} aria-hidden="true" style={{opacity:0,width:punchSize(innerWidth),height:punchSize(innerWidth)}}><PunchSprite frame={kidPose.frame??2} walking={kidPose.kind==='walk'} standing={kidPose.kind!=='walk'} action={kidPose.kind==='action'?kidPose.action:undefined} facing={kidPose.facing||1}/><span ref={bubble} className="blind-punch-bubble"/></div>}
+ {swinging&&<div ref={dustBox} className="blind-dust-layer" aria-hidden="true"/>}{swinging&&<div ref={kid}  className="blind-punch" data-stunt={stunt} aria-hidden="true" style={{opacity:0,width:punchSize(innerWidth),height:punchSize(innerWidth)}}><PunchSprite frame={kidPose.frame??2} walking={kidPose.kind==='walk'} standing={kidPose.kind!=='walk'} action={kidPose.kind==='action'?kidPose.action:undefined} facing={kidPose.facing||1} withPlush/><span ref={bubble} className="blind-punch-bubble"/></div>}
  </>;
 }

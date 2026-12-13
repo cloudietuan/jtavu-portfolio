@@ -45,10 +45,11 @@ export function buildCommands(projects=projectList){
   {id:'spin',group:'Punch',title:'Punch, spin!',hint:'whee',keys:'turn trick',run:punch('spin','wheee')},
   {id:'wave',group:'Punch',title:'Wave hello',hint:'hi!',keys:'greet hi',run:punch('wave','hi!')},
   {id:'cheer',group:'Punch',title:'Cheer',hint:'yay',keys:'happy celebrate',run:punch('cheer','yay!')},
-  {id:'nap',group:'Punch',title:'Take a cat nap',hint:'z',keys:'sleep rest',run:punch('catNap')},
+  {id:'backflip',group:'Punch',title:'Do a backflip',hint:'his trick',keys:'flip trick jump',run:punch('backflip')},
+  {id:'nap',group:'Punch',title:'Take a little nap',hint:'z',keys:'sleep rest',run:punch('catNap')},
   {id:'double',group:'Punch',title:'Double take',hint:'!',keys:'look surprise',run:punch('doubleTake')},
   {id:'punch-menu',group:'Punch',title:'Open Punch’s menu',hint:'more tricks',keys:'tricks settings pause',run:()=>window.dispatchEvent(new CustomEvent('jtavu:punch-command',{detail:{command:'menu'}}))},
-  {id:'intro',group:'Punch',title:'Replay the doghouse intro',hint:'from the start',keys:'intro doghouse landing replay',run:()=>document.querySelector('.site-header .brand')?.click()},
+  {id:'intro',group:'Punch',title:'Replay the opening',hint:'from the start',keys:'intro doghouse landing replay',run:()=>document.querySelector('.site-header .brand')?.click()},
  ];
 }
 

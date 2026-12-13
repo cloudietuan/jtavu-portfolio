@@ -29,8 +29,8 @@ function MatLettering() {
   )}</g>;
 }
 
-// Punch is drawn by the one shared sprite in front of the house (App), so he
-// looks identical asleep, waking and standing.
+// Punch is drawn by the one shared puppet in front of the house (App), so he
+// looks identical asleep, waking and standing. The nameplate says PUNCH.
 export function DoghouseLetter() {
   return <svg className="doghouse-letter" viewBox="0 0 100 108" preserveAspectRatio="none" aria-hidden="true" shapeRendering="crispEdges">
     <path fill="var(--ink,#0b0b0b)" d={roofPolygon(0,70,50)}/>

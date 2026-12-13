@@ -16,7 +16,7 @@ export function ComicPops(){
   let last=null,lastAt=0;
   const down=e=>{
    const hit=e.target.closest?.('a,button,summary,[role="button"]');
-   if(!hit||hit.closest('.punch-companion,.cmd-menu,.canvas .object'))return;
+   if(!hit||hit.closest('.punch-companion,.punch-plush,.cmd-menu,.canvas .object'))return;
    const now=performance.now();if(now-lastAt<180)return;lastAt=now;
    const box=layer.current;if(!box)return;
    const word=pickWord(last);last=word;

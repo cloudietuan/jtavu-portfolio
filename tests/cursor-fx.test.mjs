@@ -9,6 +9,7 @@ test('the pixel cursor changes state for what a click will do',()=>{
  assert.equal(cursorMode(el(['.canvas .object'])),'grab');
  assert.equal(cursorMode(el(['.punch-companion'])),'grab');
  assert.equal(cursorMode(el(['.intro-blind-pull'])),'grab');
+ assert.equal(cursorMode(el(['.punch-plush'])),'grab');
  assert.equal(cursorMode(el(['button'])),'point');
  assert.equal(cursorMode(el(['[data-preview]'])),'point');
  assert.equal(cursorMode(el(['textarea'])),'text');

@@ -8,6 +8,7 @@ import {useEffect,useRef,useState} from 'react';
 
 export const CURSOR_MODES=[
  ['.punch-companion','grab'],
+ ['.punch-plush','grab'],
  ['.canvas .object','grab'],
  ['.intro-blind-pull','grab'],
  ['input,textarea,[contenteditable="true"]','text'],

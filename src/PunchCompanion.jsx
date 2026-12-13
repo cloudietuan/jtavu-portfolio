@@ -9,6 +9,9 @@ import {portalTransition} from './punchPortal';
 import {projectList} from './projects';
 import {PunchTools} from './PunchTools';
 import {PunchSprite} from './PunchSprite';
+import {plushMarkup} from './punchRig.js';
+import {plushSize,besidePlush,setDownX,pickPlushHabit,plushLanding,isBackflipTap,shouldRetrieve} from './punchPlush.js';
+const PLUSH_HTML={__html:plushMarkup('page')};
 import {choosePlaygroundMoment,swingPoint,swingRotation} from './punchBrain';
 import {companionDock,resolvePresence,scrollDisposition} from './punchPresence';
 import {advanceMovement} from './punchMovement';
@@ -19,7 +22,7 @@ import {createAgent,decide,tickDrives,settle,rememberVisit} from './punchAgent';
 import {planRoutine,sampleRoutine,jumpPhase,JUMP_LAND} from './punchRoutines';
 // Real page surfaces Punch may stand on. His feet rest on their top edge.
 const TERRAIN='.canvas .object:not(.ball),.scroll-portfolio h2,.story-image,.story-statement,.index-preview,.index-project h3,.index-project>p,.highlight-card,.offer-card,.exp-group>h3,.about-section>p,.contact-section>a:first-of-type,.footer-word,.hero-city .tower,.hall-frame>button,.john-bubble,.exp-door';
-// The volleyball is not a resting surface: a dog his size cannot balance on a ball.
+// The volleyball is not a resting surface: nobody his size can balance on a ball.
 // Measured once per image: how much of it is transparent padding on each side.
 const imageInsetCache=new Map();
 function imageInsets(img){
@@ -78,6 +81,10 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
  // Resident mode: his own mind (agent) and where he is standing (resident).
  const agent=useRef(createAgent()),resident=useRef({perch:null,jump:null,walkTo:null,walkSpeed:120,routine:null,fling:null,next:null,emoteIndex:-1,scrollV:0,scrollDir:0,scrollDist:0,scrollHopAt:0,riding:false,offSince:0,dockSince:0,platforms:[],covers:[],controls:[],headerBottom:0,scannedAt:0,prefer:null,lastStartle:0,scrollAt:0}),cursor=useRef({x:0,y:0,at:-1e9}),hover=useRef({host:null,at:0}),userAt=useRef(0),autoNap=useRef(false);
  const facingRef=useRef(1);
+ // His orangutan plush. mode: 'with' (he has it), 'rest' (on a page surface), 'held' (the visitor is dragging it), 'falling'.
+ const plush=useRef({mode:'with',element:null,id:null,fx:0,x:-999,y:-999,vy:0,tilt:0,landing:null,grab:null,fetchAt:0,unseenSince:0,pt:null}),plushEl=useRef(null),clicks=useRef(0);
+ const [plushWith,setPlushWith]=useState(true),[dragSwing,setDragSwing]=useState(0);
+ function setPlushMode(mode,extra={}){Object.assign(plush.current,{mode,...extra});setPlushWith(mode==='with');}
  const [emote,setEmote]=useState(null),emoteTimer=useRef(null);
  function showEmote(symbol){if(!symbol)return;if(!playfulRef.current&&!['?','!','hi!','♥','z'].includes(symbol))return;clearTimeout(emoteTimer.current);setEmote({symbol,key:performance.now()});emoteTimer.current=setTimeout(()=>setEmote(null),1500);}
  // Calm host by default; the playful resident is one tap away.
@@ -98,7 +105,7 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
  // Page text and controls he must not cover. Measuring ~300 elements is costly on phones,
  // so rects are kept in page coordinates and only shifted by the scroll between measurements.
  function obstacles(force=false){const now=performance.now(),c=obstacleCache.current,sy=window.scrollY;
-  if(force||now-c.at>600||c.w!==innerWidth||c.h!==innerHeight){c.at=now;c.w=innerWidth;c.h=innerHeight;c.sy=sy;c.all=[...document.querySelectorAll('a,button,input,textarea,select,summary,dialog,h1,h2,h3,p')].filter(e=>!e.closest('.punch-companion,.punch-control-panel')).map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height&&b.top<innerHeight*3&&b.bottom>-innerHeight*2);c.key=NaN;}
+  if(force||now-c.at>600||c.w!==innerWidth||c.h!==innerHeight){c.at=now;c.w=innerWidth;c.h=innerHeight;c.sy=sy;c.all=[...document.querySelectorAll('a,button,input,textarea,select,summary,dialog,h1,h2,h3,p')].filter(e=>!e.closest('.punch-companion,.punch-control-panel,.punch-plush')).map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height&&b.top<innerHeight*3&&b.bottom>-innerHeight*2);c.key=NaN;}
   if(c.key===sy)return c.rects;
   const d=c.sy-sy;c.key=sy;c.rects=(d?c.all.map(b=>({left:b.left,right:b.right,width:b.width,height:b.height,top:b.top+d,bottom:b.bottom+d,x:b.x,y:b.y+d})):c.all).filter(b=>b.top<innerHeight&&b.bottom>0);
   return c.rects;}
@@ -108,7 +115,7 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
  function stopAction(preservePosition=true){clearTimeout(reactionTimer.current);clearTimeout(petTimer.current);setPetting(false);setReaction('');worldIntent.current=null;scrollReturn.current=null;cancelTool();setPose(old=>old.walking?{...old,walking:false,frame:2}:old);velocity.current={x:0,y:0};if(!preservePosition)pos.current=safePoint(pos.current.x,pos.current.y);target.current={...pos.current};}
  // Pose objects carry which sheet to draw from plus a small procedural transform.
  const facingNow=()=>facingRef.current||1;
- const poseKey=o=>`${o.walking}|${o.kind}|${o.frame}|${o.action}|${o.facing}|${o.transform}|${o.head||0}|${o.tail||0}`;
+ const poseKey=o=>`${o.walking}|${o.kind}|${o.frame}|${o.action}|${o.facing}|${o.transform}|${o.head||0}|${o.tail||0}|${o.move||''}|${o.progress||0}`;
  function showPose(next){setPose(old=>poseKey(old)===poseKey(next)?old:next);}
  function plainPose(){setPose(old=>old.walking||old.kind||old.transform||old.head||old.tail?{walking:false,frame:2,facing:old.facing}:old);}
  // Little pixel dust puffs where his feet hit the surface.
@@ -147,6 +154,105 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
   r.routine=null;agent.current=settle(agent.current,now,700+Math.random()*1500);
   plainPose();
  }
+ // ---- His plush ----
+ // Where the plush's feet are in the viewport, from the surface it sits on.
+ function plushPoint(){
+  const q=plush.current;if(q.mode!=='rest'||!q.element?.isConnected)return null;
+  const box=q.element.getBoundingClientRect();
+  if(box.bottom<-innerHeight||box.top>innerHeight*2)return {x:box.left+q.fx,y:box.top,far:true};
+  const b=surfaceRect(q.element);if(!b.width)return null;
+  const x=Math.max(b.left+8,Math.min(b.right-8,b.left+q.fx));
+  return {x,y:b.slope?b.top+b.slope*(x-b.cx):b.top};
+ }
+ function plushVisible(pt){return !!pt&&!pt.far&&pt.y>resident.current.headerBottom+size*.35&&pt.y<innerHeight-4&&pt.x>0&&pt.x<innerWidth;}
+ function spanOf(b){const edge=size/2+12;return {minX:Math.max(b.left+size*.3,edge),maxX:Math.min(b.right-size*.3,innerWidth-edge)};}
+ // He sets it down just in front of him, on the surface he is standing on.
+ function putPlushDown(){
+  const r=resident.current;if(plush.current.mode!=='with'||!r.perch?.element?.isConnected)return false;
+  const b=surfaceRect(r.perch.element);if(!b.width)return false;
+  const x=setDownX(pos.current.x,facingNow(),{minX:b.left+10,maxX:b.right-10},size);
+  setPlushMode('rest',{element:r.perch.element,id:r.perch.id,fx:x-b.left,unseenSince:0});return true;
+ }
+ // Start one of his habits with it from where he stands now.
+ function plushHabit(habit,now){
+  const r=resident.current,q=plush.current,p=r.perch;if(!p?.element?.isConnected)return false;
+  const b=surfaceRect(p.element),span=spanOf(b);
+  if(habit==='putDown'){if(!putPlushDown())return false;startRoutine('glance',now,-facingNow());return true;}
+  if(habit==='hug'&&q.mode==='with'){startRoutine('hug',now);return true;}
+  const pt=q.pt||plushPoint();if(q.mode!=='rest'||!pt||pt.far)return false;
+  if(habit==='visit'||q.element!==p.element){
+   const target=scanTerrain(true).find(t=>t.element===q.element);if(!target)return false;
+   jumpTo(target,besidePlush(pt.x,pos.current.x,{minX:target.minX,maxX:target.maxX},size),now);
+   r.next={type:'plush',habit:habit==='visit'?'hug':habit};agent.current=settle(agent.current,now,15000);return true;
+  }
+  r.routine=null;r.walkTo=besidePlush(pt.x,pos.current.x,span,size)-b.left;r.walkSpeed=habit==='tote'?110:85;
+  r.next={type:'plush',habit};agent.current=settle(agent.current,now,15000);return true;
+ }
+ // He has arrived beside it (walking or after a hop).
+ function plushArrive(habit,now){
+  const r=resident.current,q=plush.current;r.next=null;
+  if(habit==='carried'){if(Math.random()<.5)startRoutine('hug',now);else if(putPlushDown())startRoutine('glance',now,-facingNow());else startRoutine('sit',now);return;}
+  const pt=q.pt||plushPoint();
+  if(q.mode!=='rest'||!pt||q.element!==r.perch?.element){agent.current=settle(agent.current,now,1200);return;}
+  const facing=pt.x>=pos.current.x?1:-1;
+  if(Math.abs(pt.x-pos.current.x)>size*1.1){
+   // Not quite there yet (the surface moved): one more try, then let it be.
+   if(!r.plushRetry){r.plushRetry=true;plushHabit(habit,now);}else{r.plushRetry=false;agent.current=settle(agent.current,now,1200);}return;
+  }
+  r.plushRetry=false;
+  if(habit==='glance'){startRoutine('glance',now,-facing);return;}
+  setPlushMode('with');showEmote('♥');
+  if(habit==='tote'){
+   const b=surfaceRect(r.perch.element),span=spanOf(b),x=span.minX+(span.maxX-span.minX)*Math.random();
+   if(Math.abs(x-pos.current.x)>size*.6){r.walkTo=x-b.left;r.walkSpeed=80;r.next={type:'plush',habit:'carried'};return;}
+  }
+  startRoutine('hug',now,facing);
+ }
+ // When he is free to choose: sometimes the plush wins.
+ function tryPlushHabit(now){
+  const r=resident.current,q=plush.current,pt=q.pt;
+  const habit=pickPlushHabit({mode:q.mode,sameSurface:!!pt&&q.element===r.perch?.element,visible:plushVisible(pt),otherSurface:!!pt&&q.element!==r.perch?.element&&r.platforms.some(t=>t.element===q.element),calm:!playfulRef.current});
+  return habit?plushHabit(habit,now):false;
+ }
+ function backflip(){
+  const r=resident.current;if(!livingRef.current||!r.perch||r.jump||r.fling||sleep)return false;
+  r.walkTo=null;r.next=null;startRoutine('backflip',performance.now());agent.current={...agent.current,until:Infinity};return true;
+ }
+ // The visitor dropped it, or he let go of it: it falls onto the surface below.
+ function plushStep(now,dt){
+  const q=plush.current,el=plushEl.current;if(!el)return;
+  const ps=plushSize(size);
+  const place=(x,y,tilt=0)=>{
+   const hidden=y-ps*.9<resident.current.headerBottom-ps*.5||y>innerHeight+ps;
+   el.style.visibility=hidden?'hidden':'';
+   el.style.transform=`translate(${(x-ps/2).toFixed(1)}px,${(y-ps*.92).toFixed(1)}px) rotate(${tilt.toFixed(1)}deg)`;
+  };
+  if(body.current&&body.current.dataset.plush!==q.mode)body.current.dataset.plush=q.mode;
+  if(q.mode==='with'){q.pt=null;return;}
+  if(q.mode==='held'){place(q.x,q.y,q.tilt||0);return;}
+  if(q.mode==='falling'){
+   if(!q.landing){
+    const res=plushLanding(scanTerrain(true,true),q.x,q.y);
+    // Nowhere to land at all: he catches it.
+    if(!res){setPlushMode('with');showEmote('!');return;}
+    q.landing=res;q.vy=q.vy||0;
+   }
+   const t=q.landing.platform.element;
+   if(!t?.isConnected){q.landing=null;return;}
+   const b=surfaceRect(t),tx=Math.max(b.left+10,Math.min(b.right-10,q.landing.x)),ty=b.slope?b.top+b.slope*(tx-b.cx):b.top;
+   q.vy+=2200*dt;q.y+=q.vy*dt;q.x+=(tx-q.x)*Math.min(1,dt*7);q.tilt=(q.tilt||0)*.9;
+   if(q.y>=ty){
+    setPlushMode('rest',{element:t,id:q.landing.platform.id,fx:tx-b.left,landing:null,vy:0,tilt:0,unseenSince:0,fetchAt:livingRef.current?now+650:0});
+    el.animate?.([{scale:'1.12 .84'},{scale:'1 1'}],{duration:260,easing:'ease-out'});
+    place(tx,ty);return;
+   }
+   place(q.x,q.y,q.tilt);return;
+  }
+  const pt=plushPoint();q.pt=pt;
+  if(!pt){setPlushMode('with');return;}
+  if(!pt.far)place(pt.x,pt.y);else el.style.visibility='hidden';
+ }
+ function callPunch(){const q=plush.current;if(q.mode!=='rest')return;q.fetchAt=performance.now();userAt.current=performance.now();}
  function leavePerch(){const r=resident.current;r.perch=null;r.jump=null;r.walkTo=null;r.routine=null;r.fling=null;r.next=null;r.offSince=0;plainPose();}
  // Thrown, dropped, or stepping off a ledge: real gravity until something catches him.
  function launch(vx,vy,{slide=false}={}){
@@ -176,7 +282,7 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
   r.headerBottom=header?Math.max(0,header.bottom):0;
   const nodes=[...document.querySelectorAll(TERRAIN)].map(element=>({element,id:terrainId(element),rect:surfaceRect(element)}));
   r.terrainCache={at:now,w:innerWidth,sy:window.scrollY,nodes};
-  r.controls=[...document.querySelectorAll('a,button,summary,input,select,textarea')].filter(e=>!e.closest('.punch-companion,.punch-control-panel,.canvas .object')).map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height&&b.bottom>0&&b.top<innerHeight&&b.width*b.height<60000);
+  r.controls=[...document.querySelectorAll('a,button,summary,input,select,textarea')].filter(e=>!e.closest('.punch-companion,.punch-control-panel,.punch-plush,.canvas .object')).map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height&&b.bottom>0&&b.top<innerHeight&&b.width*b.height<60000);
   r.covers=obstacles(true).filter(b=>b.width*b.height<60000||b.height<120);
   r.platforms=buildPlatforms(nodes,{width:innerWidth,height:innerHeight,size,top:r.headerBottom});
   return r.platforms;
@@ -352,11 +458,12 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
      const frame=Math.floor(distance.current/14)%8,facing=Math.sign(dx)||1;
      const bob=r.walkSpeed>150?Math.abs(Math.sin(distance.current/14*Math.PI))*4:0,sniffing=r.walkSpeed<70?7:0;
      if(arrived){
+      r.walkTo=null;
       showPose({walking:false,frame:2,facing});
       if(r.next?.type==='peek'){startRoutine('peek',now,r.next.side);r.next={type:'drop',side:r.next.side};}
+      else if(r.next?.type==='plush')plushArrive(r.next.habit,now);
      }
      else showPose({walking:true,kind:'walk',frame,facing,transform:motionTransform(sniffing,bob,[1,1],facing)});
-     if(arrived)r.walkTo=null;
      agent.current=tickDrives(agent.current,dt,{moving:true});
      return;
     }
@@ -365,11 +472,14 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
     if(r.routine){
      const R=r.routine,sample=sampleRoutine(R.plan,now-R.started);
      const facing=R.facing*(sample.flips%2?-1:1),pz=sample.pose;
-     showPose({walking:pz.kind==='walk',kind:pz.kind,frame:pz.frame??2,action:pz.action,facing,transform:motionTransform(sample.lean,sample.lift,sample.squash,facing),head:Math.round(sample.head),tail:Math.round(sample.tail)});
+     showPose({walking:pz.kind==='walk',kind:pz.kind,frame:pz.frame??2,action:pz.action,move:pz.move,progress:Math.round(sample.moveProgress*50)/50,facing,transform:motionTransform(sample.lean,sample.lift,sample.squash,facing),head:Math.round(sample.head),tail:Math.round(sample.tail)});
      if(body.current)body.current.dataset.routine=R.plan.name;
      if(sample.index!==r.emoteIndex){r.emoteIndex=sample.index;if(sample.emote)showEmote(sample.emote);}
      if(sample.done){
       r.emoteIndex=-1;endRoutine(now);if(R.plan.name==='land')react('land',650);
+      // After a cuddle he usually sets the plush down in front of him.
+      if(R.plan.name==='hug'&&plush.current.mode==='with'&&Math.random()<.65)putPlushDown();
+      if(R.plan.name==='land'&&r.next?.type==='plush'){plushArrive(r.next.habit,now);return;}
       // After peeking over a ledge he hops off it.
       if(r.next?.type==='drop'){const side=r.next.side;r.next=null;if(Math.random()<.5)launch(side*190,60,{slide:true});else{showEmote('!');launch(side*190,-420);}}
      }
@@ -381,6 +491,14 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
     }
     // Guiding: he stays put beside the project he is explaining.
     if(r.guiding)return;
+    {
+     const q=plush.current;
+     // The visitor moved his plush (or tapped it): he goes to find it.
+     if(q.fetchAt&&now>=q.fetchAt){q.fetchAt=0;if(q.mode==='rest'&&plushVisible(q.pt)){r.routine=null;r.next=null;showEmote('!');if(plushHabit(q.element===p.element?'hug':'visit',now))return;}}
+     // Left out of sight for a long while: he goes and gets it.
+     if(q.mode==='rest'){const vis=plushVisible(q.pt);if(vis)q.unseenSince=0;else if(!q.unseenSince)q.unseenSince=now;
+      if(!r.routine&&shouldRetrieve({mode:q.mode,visible:vis,unseenMs:now-q.unseenSince,idle:now>=agent.current.until})){setPlushMode('with');showEmote('♥');}}
+    }
     const host=hover.current.host,hovered=host?.isConnected?r.platforms.find(q=>host.contains(q.element)):null,c=cursor.current;
     const result=decide(agent.current,{now,platformId:p.id,otherPlatforms:r.platforms.filter(q=>q.element!==p.element).length,cursor:{x:c.x,y:c.y,ageMs:now-c.at},punch:pos.current,span:{minX,maxX},userIdleMs:now-userAt.current,hover:hovered?{id:hovered.id,ms:now-hover.current.at}:null,size,calm:!playfulRef.current,roomy:b.right-b.left>=ROOMY*size});
     agent.current=result.agent;const intent=result.intent;
@@ -395,11 +513,11 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
       if(drop){r.walkTo=drop.edgeX-b.left;r.next={type:'peek',side:drop.side};}
      }
     }
-    else if(intent.type==='routine')startRoutine(intent.name,now,intent.facing);
+    else if(intent.type==='routine'){if(intent.name==='wave'||!tryPlushHabit(now))startRoutine(intent.name,now,intent.facing);}
     else if(intent.type==='watch')setPose(old=>old.facing===intent.facing?old:{...old,facing:intent.facing});
     else if(intent.type==='hop')jumpTo({element:p.element,id:p.id,left:b.left,y:b.top},x,now);
     else if(intent.type==='travel'){if(intent.roomy){if(relocate(now,{where:q=>q.right-q.left>=ROOMY*size,mustLeave:true}))showEmote('z');}else if(relocate(now,{to:intent.to})&&intent.reason==='hover')speak(chapters[host?.id]||'Ooh, this one. Good pick.');}
-    else if(intent.type==='nap'){autoNap.current=true;setSleep(true);speak('Resting my eyes for a second.');}
+    else if(intent.type==='nap'){const q=plush.current;if(q.mode==='rest'&&q.element===p.element&&q.pt&&Math.abs(q.pt.x-x)<size*2.5)setPlushMode('with');autoNap.current=true;setSleep(true);speak('Resting my eyes for a second.');}
     return;
    }
   }
@@ -467,6 +585,7 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
  useEffect(()=>{const q=matchMedia('(prefers-reduced-motion: reduce)');setSystemReduced(q.matches);const change=()=>setSystemReduced(q.matches);q.addEventListener('change',change);return()=>q.removeEventListener('change',change)},[]);
  useEffect(()=>{if(!active||!roam||sleep||menu||reduced){stopAction();}},[active,roam,sleep,menu,reduced]);
  useEffect(()=>{if(active&&(paused||reduced))park();},[active,paused,reduced]);
+ useEffect(()=>{if(active&&!living&&plush.current.mode!=='with'){plush.current.grab=null;setPlushMode('with');}},[active,living]);
  useEffect(()=>()=>{clearTimeout(petTimer.current);clearTimeout(reactionTimer.current);},[]);
  useEffect(()=>{if(!speech)return;const timer=setTimeout(()=>setSpeech(''),6500);return()=>clearTimeout(timer)},[speech,active]);
  useEffect(()=>{menuOpen.current=menu;if(menu){target.current={...pos.current};velocity.current={x:0,y:0};setPose(old=>({...old,walking:false,frame:2}));const focusTarget=panel.current?.querySelector('.punch-resume')||panel.current?.querySelector('button');focusTarget?.focus();}},[menu,paused,sleep]);
@@ -561,11 +680,12 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
    pos.current=result.position;velocity.current=result.velocity;distance.current+=result.travelled;const facing=Math.abs(result.velocity.x)>5?Math.sign(result.velocity.x):null;const frame=Math.floor(distance.current/14)%8;setPose(old=>{const next={walking:result.moving,frame:result.moving?frame:2,facing:facing||old.facing};return old.walking===next.walking&&old.frame===next.frame&&old.facing===next.facing?old:next});
   }
   const side=pos.current.x>innerWidth-180?'right':pos.current.x<140?'left':'center';const panelHeight=body.current?.querySelector('.companion-menu')?.offsetHeight||300;const aboveRoom=pos.current.y-size-12,belowRoom=innerHeight-pos.current.y-12;const below=aboveRoom<panelHeight&&belowRoom>aboveRoom;if(body.current)body.current.style.setProperty('--punch-panel-max-height',`${Math.max(80,below?belowRoom:aboveRoom)}px`);setPlacement(old=>old.side===side&&old.below===below?old:{side,below});const presence=resolvePresence({point:pos.current,width:innerWidth,height:innerHeight,size,obstacles:obstacles(),docked:docked.current,passing:returning?.stage==='passing',dragging:!!drag.current,performing:!!toolAction.current&&toolAction.current.stage!=='approach'||scrollReturn.current?.stage==='pop'||residentActive||living&&!!(action||toolAction.current)});if(presence.docked){pos.current=presence.point;target.current={...pos.current};velocity.current={x:0,y:0};}docked.current=presence.docked;if(body.current){body.current.dataset.surface=r.fling?.slide?'slide':r.fling?'fling':r.jump?'jump':r.perch?'perch':presence.docked?'dock':'air';body.current.dataset.docked=String(presence.docked);body.current.style.transform=`translate(${pos.current.x-size/2}px,${pos.current.y-size}px)`;if(shadowRef.current){const g=groundBelow(),h=Math.max(0,g-pos.current.y),k=Math.max(.25,1-h/(size*3.2));shadowRef.current.style.transform=`translate(${pos.current.x-size*.3}px,${g-size*.045}px) scale(${k.toFixed(3)})`;shadowRef.current.style.opacity=presence.visible&&!presence.docked?(.32*k).toFixed(3):'0';}body.current.style.visibility=presence.visible?'visible':'hidden';}
+  plushStep(now,dt);
   if(now-speechCheck.current>150){speechCheck.current=now;const bubble=body.current?.querySelector('.companion-speech');if(bubble){const b=bubble.getBoundingClientRect();bubble.style.visibility=obstacles().some(o=>b.left<o.right+4&&b.right>o.left-4&&b.top<o.bottom+4&&b.bottom>o.top-4)?'hidden':'visible';}}
   id=requestAnimationFrame(tick);
  };id=requestAnimationFrame(tick);return()=>cancelAnimationFrame(id)},[active,roam,sleep,menu,size,reduced,living]);
  useEffect(()=>{if(!interactive)return;const pointer=e=>{
-  if(e.target.closest('.punch-control-panel,.punch-companion,[data-punch-opener]'))return;
+  if(e.target.closest('.punch-control-panel,.punch-companion,.punch-plush,[data-punch-opener]'))return;
   if(menuOpen.current){setMenu(false);menuOpen.current=false;}
   if(e.target.closest('a,button,input,textarea,select,summary,dialog'))stopAction();
  };document.addEventListener('pointerdown',pointer);return()=>document.removeEventListener('pointerdown',pointer)},[interactive]);
@@ -627,12 +747,12 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
  function pet(){if(roam&&!sleep&&!reduced&&startMove('bow',true))return;stopAction();setMenu(false);setSleep(false);setPetting(true);speak('That’s the spot.');clearTimeout(petTimer.current);petTimer.current=setTimeout(()=>setPetting(false),700)}
  function showProject(){setMenu(false);setSleep(false);const ids=projectList.map(p=>`project-${p.id}`);const id=ids[tour.current++%ids.length];navigate(id);if(living){resident.current.prefer=document.getElementById(id);agent.current=settle(agent.current,performance.now(),3000);}else move(innerWidth-65,innerHeight-90);speak(chapters[id]||'Let’s take a look at this one.');}
  if(!active)return null;
- return <><PunchTools tool={toolView.tool} anchor={toolView.anchor} progress={toolView.progress} tip={toolView.tip} rotation={toolView.rotation} subjectRect={toolView.subjectRect} subjectLabel={toolView.subjectLabel} rise={toolView.rise} actorSize={size} opacity={toolView.opacity} phase={toolView.phase} reduced={reduced}/><div ref={shadowRef} className="punch-ground-shadow" aria-hidden="true" style={{width:size*.6,height:size*.09}}/><div ref={dustLayer} className="punch-dust-layer" aria-hidden="true"/><div ref={body} className={`punch-companion ${placement.side} ${reduced?'is-reduced':''} ${reaction?'reaction-'+reaction:''} ${!paused&&!sleep&&!menu&&!dragging&&!pose.walking&&!pose.transform&&!pose.kind&&!reaction&&!toolView.tool?'is-idle':''} ${dragging?'is-dragging':''} ${petting?'getting-pets':''} ${sleep?'is-sleeping':''} ${building?'is-building':''} ${placement.below?'popup-below':''}`} style={{width:size,height:size}}>
+ return <><PunchTools tool={toolView.tool} anchor={toolView.anchor} progress={toolView.progress} tip={toolView.tip} rotation={toolView.rotation} subjectRect={toolView.subjectRect} subjectLabel={toolView.subjectLabel} rise={toolView.rise} actorSize={size} opacity={toolView.opacity} phase={toolView.phase} reduced={reduced}/><button ref={plushEl} type="button" className="punch-plush" hidden={plushWith} style={{width:plushSize(size),height:plushSize(size)}} aria-label="Punch’s orangutan plush. Press to call Punch over, or drag it somewhere and he will go and find it." title="Drag the plush somewhere. Punch will go and find it." onDragStart={e=>e.preventDefault()} onPointerDown={e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}const b=e.currentTarget.getBoundingClientRect();plush.current.grab={sx:e.clientX,sy:e.clientY,ox:e.clientX-(b.left+b.width/2),oy:e.clientY-(b.top+b.height*.92),lx:e.clientX,moved:false};}} onPointerMove={e=>{const q=plush.current,g=q.grab;if(!g)return;if(!g.moved&&Math.hypot(e.clientX-g.sx,e.clientY-g.sy)>5){g.moved=true;setPlushMode('held',{fetchAt:0});const r=resident.current;if(r.next?.type==='plush')r.next=null;if(r.routine?.plan.name==='glance')r.routine=null;showEmote('!');userAt.current=performance.now();}if(g.moved){q.x=e.clientX-g.ox;q.y=e.clientY-g.oy;q.tilt=Math.max(-16,Math.min(16,(e.clientX-g.lx)*1.4));g.lx=e.clientX;}}} onPointerUp={e=>{const q=plush.current,g=q.grab;q.grab=null;try{if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId)}catch{}if(g?.moved)setPlushMode('falling',{vy:0,landing:null});else if(g)callPunch();}} onPointerCancel={()=>{const q=plush.current;if(q.grab?.moved)setPlushMode('falling',{vy:0,landing:null});q.grab=null;}} onClick={e=>{if(e.detail===0)callPunch();}} dangerouslySetInnerHTML={PLUSH_HTML}/><div ref={shadowRef} className="punch-ground-shadow" aria-hidden="true" style={{width:size*.6,height:size*.09}}/><div ref={dustLayer} className="punch-dust-layer" aria-hidden="true"/><div ref={body} className={`punch-companion ${placement.side} ${reduced?'is-reduced':''} ${reaction?'reaction-'+reaction:''} ${!paused&&!sleep&&!menu&&!dragging&&!pose.walking&&!pose.transform&&!pose.kind&&!reaction&&!toolView.tool?'is-idle':''} ${dragging?'is-dragging':''} ${petting?'getting-pets':''} ${sleep?'is-sleeping':''} ${building?'is-building':''} ${placement.below?'popup-below':''}`} style={{width:size,height:size}}>
  {petting&&<span className="punch-affection" aria-hidden="true"><i>♥</i><i>♥</i><i>♥</i></span>}
  <span className="punch-dock-label" aria-hidden="true">Punch · drag me</span>
  {sleep&&<span className="companion-sleep-mark" aria-hidden="true">Z z</span>}
  <span className="punch-slide-trail" aria-hidden="true"/>{emote&&<span key={emote.key} className="punch-emote" aria-hidden="true">{emote.symbol}</span>}{speech&&!menu&&!scrollReturn.current&&toolView.tool!=='swing'&&<p className="companion-speech" aria-live="polite">{speech}</p>}
- <button className="companion-character" aria-label={sleep?'Wake Punch companion':'Interact with Punch'} aria-expanded={menu} aria-controls="punch-menu" title="Drag Punch to move him. Click for his controls." onDragStart={e=>e.preventDefault()} onPointerDown={e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();leavePerch();stopAction(true);docked.current=false;target.current={...pos.current};velocity.current={x:0,y:0};e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,ox:pos.current.x,oy:pos.current.y,moved:false};}} onPointerMove={e=>{const d=drag.current;if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.hypot(dx,dy)>5)d.moved=true;d.samples=[...(d.samples||[]),{x:e.clientX,y:e.clientY,t:performance.now()}].slice(-6);if(d.moved){body.current?.style.setProperty('--pickup-lean',`${Math.max(-14,Math.min(14,dx*.12))}deg`);setDragging(true);setMenu(false);menuOpen.current=false;setSleep(false);setSpeech('');pos.current=clampPoint({x:d.ox+dx,y:d.oy+dy},innerWidth,innerHeight,size);target.current={...pos.current};velocity.current={x:0,y:0};setPose({walking:false,frame:2,facing:dx<0?-1:1});}}} onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);const d=drag.current;drag.current=null;setDragging(false);if(d?.moved){if(!living){react('land',650);pos.current=safePoint(pos.current.x,pos.current.y);}target.current={...pos.current};velocity.current={x:0,y:0};
+ <button className="companion-character" aria-label={sleep?'Wake Punch companion':'Interact with Punch'} aria-expanded={menu} aria-controls="punch-menu" title="Drag Punch to move him. Click for his controls." onDragStart={e=>e.preventDefault()} onPointerDown={e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();const heldPerch=resident.current.perch,wasFree=!resident.current.jump&&!resident.current.fling;leavePerch();stopAction(true);docked.current=false;target.current={...pos.current};velocity.current={x:0,y:0};e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,ox:pos.current.x,oy:pos.current.y,moved:false,perch:wasFree?heldPerch:null};}} onPointerMove={e=>{const d=drag.current;if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.hypot(dx,dy)>5)d.moved=true;d.samples=[...(d.samples||[]),{x:e.clientX,y:e.clientY,t:performance.now()}].slice(-6);if(d.moved){if(!d.lifted){d.lifted=true;if(plush.current.mode==='with'&&livingRef.current)setPlushMode('falling',{x:pos.current.x,y:pos.current.y-2,vy:0,landing:null});}const s0=d.samples[d.samples.length-2],s1=d.samples[d.samples.length-1];if(s0&&s1&&s1.t>s0.t)setDragSwing(Math.max(-22,Math.min(22,-(s1.x-s0.x)/(s1.t-s0.t)*20)));body.current?.style.setProperty('--pickup-lean',`${Math.max(-14,Math.min(14,dx*.12))}deg`);setDragging(true);setMenu(false);menuOpen.current=false;setSleep(false);setSpeech('');pos.current=clampPoint({x:d.ox+dx,y:d.oy+dy},innerWidth,innerHeight,size);target.current={...pos.current};velocity.current={x:0,y:0};setPose({walking:false,frame:2,facing:dx<0?-1:1});}}} onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);const d=drag.current;drag.current=null;setDragging(false);setDragSwing(0);if(d?.moved){if(!living){react('land',650);pos.current=safePoint(pos.current.x,pos.current.y);}target.current={...pos.current};velocity.current={x:0,y:0};
  if(living){
   // Release speed comes from the last ~100 ms of the drag, so a flick throws him.
   const now=performance.now(),recent=(d.samples||[]).filter(q=>now-q.t<110),a=recent[0],z=recent[recent.length-1];
@@ -640,7 +760,7 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
   const fx=Math.max(-cap,Math.min(cap,vx)),fy=Math.max(-cap,Math.min(cap,vy));
   launch(fx,fy);userAt.current=now;
   if(Math.hypot(fx,fy)>900){showEmote('!');speak(['Wheee!','Whoa!','Again!'][Math.floor(Math.random()*3)]);}
- }}if(d&&!d.moved){if(sleep){setSleep(false);speak('Okay, I’m up.')}else toggleMenu()}}} onPointerCancel={()=>{drag.current=null;setDragging(false);pos.current=safePoint(pos.current.x,pos.current.y);velocity.current={x:0,y:0};target.current={...pos.current}}} onClick={e=>{if(e.detail===0){if(sleep){setSleep(false);speak('Okay, I’m up.')}else toggleMenu()}}} onKeyDown={e=>{const v={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]}[e.key];if(v){e.preventDefault();setMenu(false);if(living)steer(v);else move(target.current.x+v[0],target.current.y+v[1]);}if(e.key==='Escape')setMenu(false)}}><span className="punch-performance" data-skill={toolView.tool||undefined} data-phase={toolView.phase||undefined} style={{transform:toolView.performance||(toolView.tool?undefined:pose.transform)||undefined}}><PunchSprite action={toolView.tool?(toolView.tool==='hop'?toolView.spriteAction:toolView.tool==='dash'?undefined:toolView.tool):pose.kind==='action'?pose.action:undefined} standingFrame={toolView.spriteFrame??2} actionProgress={toolView.progress} frame={sleep?0:pose.frame} walking={!sleep&&pose.walking} standing={!sleep&&!pose.walking&&pose.kind!=='wake'} head={toolView.tool?0:pose.head||0} tail={toolView.tool?0:pose.tail||0} facing={pose.facing}/></span></button>
+ }}if(d&&!d.moved){if(sleep){setSleep(false);speak('Okay, I’m up.')}else{clicks.current++;if(isBackflipTap(clicks.current,{canPerform:livingRef.current&&!!d.perch?.element?.isConnected})){if(menuOpen.current){setMenu(false);menuOpen.current=false;}resident.current.perch=d.perch;backflip();}else toggleMenu();}}}} onPointerCancel={()=>{drag.current=null;setDragging(false);pos.current=safePoint(pos.current.x,pos.current.y);velocity.current={x:0,y:0};target.current={...pos.current}}} onClick={e=>{if(e.detail===0){if(sleep){setSleep(false);speak('Okay, I’m up.')}else toggleMenu()}}} onKeyDown={e=>{const v={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]}[e.key];if(v){e.preventDefault();setMenu(false);if(living)steer(v);else move(target.current.x+v[0],target.current.y+v[1]);}if(e.key==='Escape')setMenu(false)}}><span className="punch-performance" data-skill={toolView.tool||undefined} data-phase={toolView.phase||undefined} style={{transform:toolView.performance||(toolView.tool?undefined:pose.transform)||undefined}}><PunchSprite action={toolView.tool?(toolView.tool==='hop'?toolView.spriteAction:toolView.tool==='dash'?undefined:toolView.tool):pose.kind==='action'?pose.action:undefined} standingFrame={toolView.spriteFrame??2} actionProgress={toolView.progress} frame={sleep?0:pose.frame} walking={!sleep&&pose.walking} standing={!sleep&&!pose.walking&&pose.kind!=='wake'} head={toolView.tool?0:pose.head||0} tail={toolView.tool?0:pose.tail||0} facing={pose.facing} move={!toolView.tool&&pose.kind==='punch'?pose.move:undefined} moveProgress={pose.progress||0} dragging={dragging} swing={dragSwing} sleeping={sleep} calm={paused||reduced} withPlush={plushWith}/></span></button>
  </div>
  {menu&&createPortal(<section ref={panel} id="punch-menu" className="punch-control-panel" role="dialog" aria-modal="false" aria-labelledby="punch-panel-title" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();closeMenu();}}}>
  <div className="punch-panel-heading"><div><span className="punch-panel-eyebrow">{playful?'YOUR LITTLE COMPANION':'YOUR HOST'}</span><h2 id="punch-panel-title">Punch</h2></div><button className="punch-panel-close" aria-label="Close Punch controls" onClick={closeMenu}>Close</button></div>
@@ -653,7 +773,7 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
  <button aria-label="Play ball" disabled={!roam||reduced||sleep} onClick={()=>worldAction('ball')}><strong>Play ball</strong><span>Back to the canvas for a quick rally</span></button>
  <button aria-label="Take a photo" disabled={!roam||reduced||sleep} onClick={()=>worldAction('camera')}><strong>Take a photo</strong><span>A camera moment with what’s nearby</span></button>
  </div>
- <div className="punch-quick-tricks" hidden={!playful} aria-label="Punch’s little tricks"><span>TRY A LITTLE MISCHIEF</span><div><button disabled={!roam||reduced||sleep} onClick={()=>startMove('hop')}>Hop</button><button disabled={!roam||reduced||sleep} onClick={()=>startMove('dash')}>Zoomies</button><button disabled={!roam||reduced||sleep} onClick={()=>startMove('bow')}>Take a bow</button></div></div>
+ <div className="punch-quick-tricks" hidden={!playful} aria-label="Punch’s little tricks"><span>TRY A LITTLE MISCHIEF</span><div><button disabled={!roam||reduced||sleep} onClick={()=>startMove('hop')}>Hop</button><button disabled={!roam||reduced||sleep} onClick={()=>startMove('dash')}>Zoomies</button><button disabled={!roam||reduced||sleep} onClick={()=>startMove('bow')}>Take a bow</button><button disabled={!roam||reduced||sleep||!living} onClick={()=>{setMenu(false);menuOpen.current=false;if(!backflip())speak('Let me find a good spot first.');}}>Backflip</button></div></div>
  <details className="punch-extra-tools" hidden={!playful}><summary>More things to try<span aria-hidden="true">+</span></summary><div>
  <button disabled={!roam||reduced||sleep} onClick={improvise}>Surprise me</button>
  <button disabled={!roam||reduced||sleep} onClick={dance}>Happy dance</button>
@@ -661,7 +781,7 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
  <button disabled={!roam||reduced||sleep} onClick={()=>startTool('ladder')}>Use the ladder</button>
  <button disabled={!roam||reduced||sleep} onClick={requestBuild}>Help build</button>
  <button disabled={!roam||reduced||sleep} onClick={()=>worldAction('inspect')}>Explore nearby</button>
- <button onClick={pet}>Pet Punch</button>
+ <button onClick={pet}>Give Punch a pat</button>
  <button onClick={()=>{stopAction();closeMenu();setSleep(true);speak('Just a little nap.')}}>Take a nap</button>
  </div></details>
  <button className="punch-motion-preference" aria-pressed={freeRoam} disabled={reduced||paused} onClick={()=>{const next=!freeRoam;stopAction();setFeedback('');if(next){leavePerch();resident.current.dockSince=performance.now()-DOCK_REST+600;}else park();setFreeRoam(next);}}>{reduced||paused?'Roaming resumes when Punch is moving again':freeRoam?'Keep Punch in his corner':'Let Punch roam the page'}</button>
