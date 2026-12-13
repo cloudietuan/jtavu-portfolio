@@ -1,7 +1,7 @@
 // A comic-book city behind the CREATOR word: action-burst sky, halftone dots
 // and inked skyscrapers that rise from behind the letters. Original shapes in
 // the site's ink, cream, yellow, sky and red; the style is a comic cover, not
-// any particular character. Each near tower is its own element so Snoopy can
+// any particular character. Each near tower is its own element so Punch can
 // stand on the rooftops (TERRAIN includes .hero-city .tower).
 
 // x, w: left and width in % of the hero. h: height in % of the hero, measured

@@ -7,7 +7,7 @@ import {useEffect,useRef,useState} from 'react';
 // and keep the normal system cursor.
 
 export const CURSOR_MODES=[
- ['.snoopy-companion','grab'],
+ ['.punch-companion','grab'],
  ['.canvas .object','grab'],
  ['.intro-blind-pull','grab'],
  ['input,textarea,[contenteditable="true"]','text'],

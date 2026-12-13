@@ -12,7 +12,7 @@ test('a stunt is never repeated twice in a row, and all of them come up',()=>{
 });
 
 for(const name of SWING_VARIANTS)for(const view of views)for(const r of [.1,.9]){
- test(`${name} at ${view.width}px (random ${r}) keeps Snoopy on screen and lets go cleanly`,()=>{
+ test(`${name} at ${view.width}px (random ${r}) keeps Punch on screen and lets go cleanly`,()=>{
   const plan=planSwing(name,view,seq(r,1-r,r));
   assert.ok(plan.releaseAt>2800&&plan.releaseAt<4400,`length ${plan.releaseAt}`);
   const first=plan.sample(0);

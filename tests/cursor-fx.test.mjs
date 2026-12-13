@@ -7,13 +7,13 @@ const {cursorMode,ARROW}=mod;
 const el=matches=>({closest:s=>matches.some(m=>s.includes(m))?{}:null});
 test('the pixel cursor changes state for what a click will do',()=>{
  assert.equal(cursorMode(el(['.canvas .object'])),'grab');
- assert.equal(cursorMode(el(['.snoopy-companion'])),'grab');
+ assert.equal(cursorMode(el(['.punch-companion'])),'grab');
  assert.equal(cursorMode(el(['.intro-blind-pull'])),'grab');
  assert.equal(cursorMode(el(['button'])),'point');
  assert.equal(cursorMode(el(['[data-preview]'])),'point');
  assert.equal(cursorMode(el(['textarea'])),'text');
- // Snoopy standing on a link: grabbing him wins.
- assert.equal(cursorMode(el(['.snoopy-companion','button'])),'grab');
+ // Punch standing on a link: grabbing him wins.
+ assert.equal(cursorMode(el(['.punch-companion','button'])),'grab');
  assert.equal(cursorMode(el([])),'');assert.equal(cursorMode(null),'');
 });
 test('the arrow sprite fits its 12 x 17 grid and only uses its three pixel kinds',()=>{

@@ -1,6 +1,6 @@
-import {snoopySize} from './snoopySize.js';
+import {punchSize} from './punchSize.js';
 import {useEffect,useRef,useState} from 'react';
-import {SnoopySprite} from './SnoopySprite';
+import {PunchSprite} from './PunchSprite';
 import {chooseVariant,planSwing} from './introSwing';
 
 // The doghouse introduction hangs over the site like a roller blind. On
@@ -13,7 +13,7 @@ const TUG=64;          // px pulled down before it lets go
 const PULL_TO_RAISE=46;// a manual pull past this raises the blind
 
 export const BLIND_TIMING=Object.freeze({tug:240,hold:70,raise:620,drop:720});
-// Snoopy brings the blind down with one of several stunts (introSwing.js),
+// Punch brings the blind down with one of several stunts (introSwing.js),
 // never the same one twice in a row, then lets go and lands on the website.
 export function IntroBlind({frameRef,leaving,dropIn,onRaiseStart,onRaised,onHandoff}){
  const panel=useRef(null),raising=useRef(false),pull=useRef(null),kid=useRef(null),bubble=useRef(null),dustBox=useRef(null);
@@ -59,8 +59,8 @@ export function IntroBlind({frameRef,leaving,dropIn,onRaiseStart,onRaised,onHand
   let last;try{last=sessionStorage.getItem('jtavu-blind-stunt')}catch{}
   const name=chooseVariant(last);try{sessionStorage.setItem('jtavu-blind-stunt',name)}catch{}
   // He starts from exactly where he stands on the landing screen.
-  let start=null;try{const f=frameRef?.current,d=f?.contentDocument,r=d?.querySelector('.snoopy')?.getBoundingClientRect(),o=f.getBoundingClientRect();if(r?.width)start={x:o.left+r.left+r.width/2,y:o.top+r.bottom};}catch{}
-  const view={width:innerWidth,height:innerHeight,size:snoopySize(innerWidth),start},plan=planSwing(name,view),fly=620;
+  let start=null;try{const f=frameRef?.current,d=f?.contentDocument,r=d?.querySelector('.punch')?.getBoundingClientRect(),o=f.getBoundingClientRect();if(r?.width)start={x:o.left+r.left+r.width/2,y:o.top+r.bottom};}catch{}
+  const view={width:innerWidth,height:innerHeight,size:punchSize(innerWidth),start},plan=planSwing(name,view),fly=620;
   const t0=performance.now();
   let prevT=t0,fall=null,flyEnd=0,said=null,poseKey='',lastDust=0,landedDust=false;
   const show=(pose,facing)=>{const key=`${pose.kind}|${pose.frame}|${pose.action}|${facing}`;if(key!==poseKey){poseKey=key;setKidPose({...pose,facing});}};
@@ -101,7 +101,7 @@ export function IntroBlind({frameRef,leaving,dropIn,onRaiseStart,onRaised,onHand
     fall.vy+=2200*dt;fall.x+=fall.vx*dt;fall.y+=fall.vy*dt;fall.rot+=fall.spin*dt;
     place('hands',fall.x,fall.y,fall.rot);
     if(now>=flyEnd){
-     // Hand the same Snoopy, mid-air, to the live companion on the website.
+     // Hand the same Punch, mid-air, to the live companion on the website.
      onHandoff?.({x:fall.x,y:fall.y+view.size*.93,vx:fall.vx,vy:fall.vy});
      onRaised?.();return;
     }
@@ -138,6 +138,6 @@ export function IntroBlind({frameRef,leaving,dropIn,onRaiseStart,onRaised,onHand
    <span ref={tab} className="intro-blind-tab"/>
   </button>
  </div>
- {swinging&&<div ref={dustBox} className="blind-dust-layer" aria-hidden="true"/>}{swinging&&<div ref={kid}  className="blind-snoopy" data-stunt={stunt} aria-hidden="true" style={{opacity:0,width:snoopySize(innerWidth),height:snoopySize(innerWidth)}}><SnoopySprite frame={kidPose.frame??2} walking={kidPose.kind==='walk'} standing={kidPose.kind!=='walk'} action={kidPose.kind==='action'?kidPose.action:undefined} facing={kidPose.facing||1}/><span ref={bubble} className="blind-snoopy-bubble"/></div>}
+ {swinging&&<div ref={dustBox} className="blind-dust-layer" aria-hidden="true"/>}{swinging&&<div ref={kid}  className="blind-punch" data-stunt={stunt} aria-hidden="true" style={{opacity:0,width:punchSize(innerWidth),height:punchSize(innerWidth)}}><PunchSprite frame={kidPose.frame??2} walking={kidPose.kind==='walk'} standing={kidPose.kind!=='walk'} action={kidPose.kind==='action'?kidPose.action:undefined} facing={kidPose.facing||1}/><span ref={bubble} className="blind-punch-bubble"/></div>}
  </>;
 }

@@ -11,7 +11,7 @@ p{font-weight:600}
 .scroll-portfolio em,.work-heading h2 em{font:inherit;font-style:normal;color:var(--accent);letter-spacing:inherit}
 .work-heading h2,.making-section h2,.beyond-section h2{font-family:var(--f-mega);font-weight:400;font-size:clamp(40px,6.2vw,100px);line-height:1.02;letter-spacing:-.01em;text-transform:uppercase}
 .beyond-section h2{font-size:clamp(34px,4.3vw,70px)}
-.story-heading h2,.index-project h3,.project-directory b,.snoopy-guide h3,dialog h2,.about-section h2,.dialog-next strong,.hero-v2 .intro,.story-statement,.index-intro>p:last-child,.archive-heading>p:last-child,.project-detail-story h3,.snoopy-panel-heading h2{font-family:var(--f-title);font-style:normal;font-weight:400;letter-spacing:0}
+.story-heading h2,.index-project h3,.project-directory b,.punch-guide h3,dialog h2,.about-section h2,.dialog-next strong,.hero-v2 .intro,.story-statement,.index-intro>p:last-child,.archive-heading>p:last-child,.project-detail-story h3,.punch-panel-heading h2{font-family:var(--f-title);font-style:normal;font-weight:400;letter-spacing:0}
 .story-heading h2{font-size:clamp(44px,6vw,92px);line-height:1}
 .about-section h2{font-size:clamp(48px,6.6vw,100px)}
 .story-statement{font-size:clamp(24px,2.6vw,38px);line-height:1.15}
@@ -21,20 +21,20 @@ p{font-weight:600}
 .brand{font-family:var(--f-mega);letter-spacing:1px!important;font-size:17px}
 
 /* Caption boxes */
-.section-kicker,.hero-kicker,.guide-kicker span,.snoopy-panel-eyebrow,.dialog-next span,dialog .eyebrow{display:inline-block;width:max-content;max-width:100%;justify-self:start;font:400 15px/1.2 var(--f-hand);letter-spacing:.6px;text-transform:uppercase;color:var(--ink);background:var(--sun);border:2.5px solid var(--ink);padding:4px 10px 3px;box-shadow:3px 3px 0 var(--ink);rotate:-1.5deg}
+.section-kicker,.hero-kicker,.guide-kicker span,.punch-panel-eyebrow,.dialog-next span,dialog .eyebrow{display:inline-block;width:max-content;max-width:100%;justify-self:start;font:400 15px/1.2 var(--f-hand);letter-spacing:.6px;text-transform:uppercase;color:var(--ink);background:var(--sun);border:2.5px solid var(--ink);padding:4px 10px 3px;box-shadow:3px 3px 0 var(--ink);rotate:-1.5deg}
 .hero-kicker span{border-color:var(--ink);color:var(--ink)}
 .index-project .section-kicker{font-size:13px;rotate:1deg;background:var(--sky)}
 .story-heading .section-kicker{background:var(--sky)}
 .contact-section .section-kicker{color:var(--ink);background:#fff}
 .guide-kicker{color:var(--ink);font:700 11px var(--f-body);letter-spacing:.8px}.guide-kicker span{margin-bottom:8px;font-size:13px}
-.snoopy-guide dt{font:400 14px var(--f-hand);letter-spacing:.5px;color:var(--accent)}
+.punch-guide dt{font:400 14px var(--f-hand);letter-spacing:.5px;color:var(--accent)}
 
 /* Buttons: outlined, with a hard shadow that presses in */
-.work-filters button,.hero-cta a,.text-action,.guide-actions button,.guide-actions a,.guide-chips button,.contact-section .text-action,.snoopy-toggle,.footer-row a,.back-top,.controls button{display:inline-block;border:2.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font:800 13px var(--f-body);letter-spacing:.2px;padding:10px 16px;box-shadow:4px 4px 0 var(--ink);text-decoration:none;transition:transform .12s,box-shadow .12s,background .15s,translate .25s cubic-bezier(.2,.8,.3,1.4)}
+.work-filters button,.hero-cta a,.text-action,.guide-actions button,.guide-actions a,.guide-chips button,.contact-section .text-action,.punch-toggle,.footer-row a,.back-top,.controls button{display:inline-block;border:2.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font:800 13px var(--f-body);letter-spacing:.2px;padding:10px 16px;box-shadow:4px 4px 0 var(--ink);text-decoration:none;transition:transform .12s,box-shadow .12s,background .15s,translate .25s cubic-bezier(.2,.8,.3,1.4)}
 .text-action{margin:0 10px 8px 0}
 .controls button,.hero-v2 .controls button{padding:6px 11px;font-size:11px;border-width:2px;box-shadow:3px 3px 0 var(--ink);border-radius:9px;margin:0}
-.work-filters button:hover,.hero-cta a:hover,.text-action:hover,.guide-actions button:hover,.guide-actions a:hover,.guide-chips button:hover,.snoopy-toggle:hover,.footer-row a:hover,.back-top:hover,.controls button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink);background:var(--sun);color:var(--ink);border-color:var(--ink)}
-.work-filters button:active,.hero-cta a:active,.text-action:active,.guide-actions button:active,.guide-chips button:active,.snoopy-toggle:active,.controls button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.work-filters button:hover,.hero-cta a:hover,.text-action:hover,.guide-actions button:hover,.guide-actions a:hover,.guide-chips button:hover,.punch-toggle:hover,.footer-row a:hover,.back-top:hover,.controls button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink);background:var(--sun);color:var(--ink);border-color:var(--ink)}
+.work-filters button:active,.hero-cta a:active,.text-action:active,.guide-actions button:active,.guide-chips button:active,.punch-toggle:active,.controls button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 .work-filters button[aria-pressed=true],.hero-cta .hero-primary,.guide-actions .guide-primary{background:var(--accent);color:#fff;border-color:var(--ink)}
 .hero-cta .hero-primary:hover,.guide-actions .guide-primary:hover{background:var(--accent);color:#fff}
 .contact-section .text-action:hover{background:var(--sun);color:var(--ink)}
@@ -104,17 +104,17 @@ p{font-weight:600}
 .experience-archive details[open]{background:var(--paper)}
 .about-section>p:not(.section-kicker){font-weight:600}
 
-/* Snoopy: speech bubbles and comic marks */
+/* Punch: speech bubbles and comic marks */
 .companion-speech{border:2.5px solid var(--ink)!important;border-radius:16px!important;background:#fff!important;color:var(--ink)!important;font:400 16px/1.25 var(--f-hand)!important;box-shadow:4px 4px 0 var(--ink)!important;padding:9px 13px!important}
-.snoopy-emote{font:400 19px var(--f-mega);color:var(--accent);-webkit-text-stroke:5px #fff;paint-order:stroke fill;rotate:-8deg;top:-20%}
-.blind-snoopy-bubble{border:2.5px solid var(--ink);font:400 15px var(--f-hand);color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
-.snoopy-guide{border:var(--line);border-radius:18px;box-shadow:7px 7px 0 var(--ink);background:#fff}
-.snoopy-guide h3{font-size:28px}
-.snoopy-guide dl,.snoopy-guide dl div{border-color:var(--ink)}
-.snoopy-guide dl div{border-bottom-style:dashed;border-bottom-width:2px}.snoopy-guide dl{border-top:2px dashed var(--ink)}
+.punch-emote{font:400 19px var(--f-mega);color:var(--accent);-webkit-text-stroke:5px #fff;paint-order:stroke fill;rotate:-8deg;top:-20%}
+.blind-punch-bubble{border:2.5px solid var(--ink);font:400 15px var(--f-hand);color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.punch-guide{border:var(--line);border-radius:18px;box-shadow:7px 7px 0 var(--ink);background:#fff}
+.punch-guide h3{font-size:28px}
+.punch-guide dl,.punch-guide dl div{border-color:var(--ink)}
+.punch-guide dl div{border-bottom-style:dashed;border-bottom-width:2px}.punch-guide dl{border-top:2px dashed var(--ink)}
 .guide-close{font-weight:800;color:var(--ink)}
 .cursor-preview{border:var(--line);box-shadow:var(--pop)}
-.snoopy-control-panel{border:var(--line)!important;box-shadow:8px 8px 0 var(--ink)!important;border-radius:18px!important}
+.punch-control-panel{border:var(--line)!important;box-shadow:8px 8px 0 var(--ink)!important;border-radius:18px!important}
 
 /* Full story */
 dialog{border:var(--line);border-bottom:10px solid var(--accent);background:var(--paper);box-shadow:10px 10px 0 var(--ink)}
@@ -179,10 +179,10 @@ html.fx-cursor-text .cursor-pixel{opacity:0}
 @keyframes cursor-nudge{0%,100%{transform:rotate(-14deg) scale(1.08)}50%{transform:rotate(-14deg) scale(1.08) translate(-2px,-2px)}}
 @keyframes cursor-wiggle{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
 @media(prefers-reduced-motion:reduce){html.fx-cursor,html.fx-cursor *{cursor:auto!important}.cursor-pixel,.cursor-trail{display:none}}
-/* Speed lines while Snoopy zooms in the blind stunt. */
-.blind-snoopy::before{content:"";position:absolute;top:30%;height:44%;width:70%;opacity:0;pointer-events:none;background:repeating-linear-gradient(to bottom,var(--ink,#141414) 0 3px,transparent 3px 11px);transition:opacity .12s}
-.blind-snoopy[data-zoom=right]::before{right:88%;opacity:.55;-webkit-mask:linear-gradient(to right,transparent,#000);mask:linear-gradient(to right,transparent,#000)}
-.blind-snoopy[data-zoom=left]::before{left:88%;opacity:.55;-webkit-mask:linear-gradient(to left,transparent,#000);mask:linear-gradient(to left,transparent,#000)}
+/* Speed lines while Punch zooms in the blind stunt. */
+.blind-punch::before{content:"";position:absolute;top:30%;height:44%;width:70%;opacity:0;pointer-events:none;background:repeating-linear-gradient(to bottom,var(--ink,#141414) 0 3px,transparent 3px 11px);transition:opacity .12s}
+.blind-punch[data-zoom=right]::before{right:88%;opacity:.55;-webkit-mask:linear-gradient(to right,transparent,#000);mask:linear-gradient(to right,transparent,#000)}
+.blind-punch[data-zoom=left]::before{left:88%;opacity:.55;-webkit-mask:linear-gradient(to left,transparent,#000);mask:linear-gradient(to left,transparent,#000)}
 
 /* Highlights, offer and experience (November 12 content pass). Minimal: one
    idea per card, lots of white space, the comic ink only on the edges. */
@@ -522,7 +522,7 @@ body{font-weight:400}
 }
 @media (prefers-reduced-motion:reduce){.act-cover,.act-panel,.act-badge{animation:none}}
 @media print{
- .site-header,.site-footer,.act-crumbs,.snoopy-companion,.cursor-layer,[class*="snoopy"]{display:none!important}
+ .site-header,.site-footer,.act-crumbs,.punch-companion,.cursor-layer,[class*="punch"]{display:none!important}
  .activity-page{padding:0}
  .act-cover,.resume-group li{box-shadow:none;animation:none;background-image:none}
 }

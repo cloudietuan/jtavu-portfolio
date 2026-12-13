@@ -1,9 +1,9 @@
-// How Snoopy brings the intro blind down. Every visit starts the same way:
+// How Punch brings the intro blind down. Every visit starts the same way:
 // he runs and zooms off the right side of the landing screen, pops back up
 // from the bottom of the screen, zooms along the bottom to the pull tab,
 // leaps up and grabs it. Then he pulls it down in one of several ways, never
 // the same twice in a row. Pure: a plan is a function of time that says where
-// the blind is, where Snoopy is, which pose he is in, and what he says.
+// the blind is, where Punch is, which pose he is in, and what he says.
 // IntroBlind plays it; the companion catches him.
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));

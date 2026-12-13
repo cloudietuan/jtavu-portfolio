@@ -10,7 +10,7 @@ gsap.registerPlugin(ScrollTrigger,SplitText);
 // The in-person story that opens the scroll portfolio. Its moves come from
 // landonorris.com: a pinned message with sliding lines and a signature, words
 // that light up, a sideways field log, and hand-drawn routes behind it all.
-// Snoopy is untouched: he keeps doing what he already did on the page.
+// Punch is untouched: he keeps doing what he already did on the page.
 
 const href=slug=>activityHref?activityHref(slug):`#/a/${slug}`;
 const MOMENTS=[
@@ -135,7 +135,7 @@ export function InPersonStory(){
    <div className="ip-log-head"><span className="ip-stamp">Field log</span><h2 id="ip-log-title" className="ip-split">WHERE I<br/>SHOWED UP</h2><p>Real places, real people. Striped frames are waiting on real photos.</p></div>
    <div className="ip-track">{MOMENTS.map((m,i)=>m.quote
     ?<p key={i} className="ip-quote" style={{'--dy':m.dy+'vh'}}>{m.quote}<small>John</small></p>
-    :<article key={i} className="ip-moment" data-snoopy-actions="inspect" style={{'--w':m.w+'vw','--dy':m.dy+'vh','--rot':m.rot+'deg'}}>
+    :<article key={i} className="ip-moment" data-punch-actions="inspect" style={{'--w':m.w+'vw','--dy':m.dy+'vh','--rot':m.rot+'deg'}}>
       <span className="ip-stamp">{m.stamp}</span>
       <figure><div className={`ip-ph${m.empty?' is-empty':''}`} style={{'--ar':m.ar}}>{m.img?<img src={m.img} alt={m.alt} loading="lazy"/>:<span>{m.empty}<i>PHOTO COMING SOON</i></span>}</div><figcaption>{m.title}</figcaption></figure>
       <p>{m.text}</p>

@@ -29,7 +29,7 @@ function MatLettering() {
   )}</g>;
 }
 
-// Snoopy is drawn by the one shared sprite in front of the house (App), so he
+// Punch is drawn by the one shared sprite in front of the house (App), so he
 // looks identical asleep, waking and standing.
 export function DoghouseLetter() {
   return <svg className="doghouse-letter" viewBox="0 0 100 108" preserveAspectRatio="none" aria-hidden="true" shapeRendering="crispEdges">
@@ -44,7 +44,7 @@ export function DoghouseLetter() {
     <path fill="#982a24" d="M46 36h8v8h-8Z"/>
     <path fill="var(--ink,#0b0b0b)" d="M32 46h36v2h2v10h-2v2H32v-2h-2V48h2Z"/>
     <rect x="32" y="48" width="36" height="10" fill="#eee9dd"/>
-    <text x="50" y="55" textAnchor="middle" fontFamily="monospace" fontWeight="bold" fontSize="5.5" fill="#0b0b0b" shapeRendering="auto">SNOOPY</text>
+    <text x="50" y="55" textAnchor="middle" fontFamily="monospace" fontWeight="bold" fontSize="5.5" fill="#0b0b0b" shapeRendering="auto">PUNCH</text>
     <path fill="#777" d="M34 52h2v2h-2Zm30 0h2v2h-2Z"/>
     <path fill="#343434" d="M32 102V78h2v-4h2v-4h4v-2h4v-2h12v2h4v2h4v4h2v4h2v24Z"/>
     <path fill="var(--ink,#0b0b0b)" d="M36 102V80h2v-4h2v-4h4v-2h12v2h4v4h2v4h2v22Z"/>

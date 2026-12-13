@@ -5,7 +5,7 @@ import {activityList,activityHref} from './activities.js';
 // A comic-style jump menu. K (or Cmd/Ctrl+K, or the header button) opens it;
 // type to filter, arrows to move, Enter to go, Escape to close.
 
-const snoopy=(routine,say)=>()=>window.dispatchEvent(new CustomEvent('jtavu:snoopy-command',{detail:{command:'routine',routine,say}}));
+const punch=(routine,say)=>()=>window.dispatchEvent(new CustomEvent('jtavu:punch-command',{detail:{command:'routine',routine,say}}));
 const jump=id=>()=>{const el=document.getElementById(id);if(!el){location.hash=`#${id}`;return;}el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});};
 const open=url=>()=>{const a=document.createElement('a');a.href=url;if(url.startsWith('http')){a.target='_blank';a.rel='noreferrer';}a.click();};
 
@@ -41,14 +41,14 @@ export function buildCommands(projects=projectList){
   {id:'email',group:'Say hi',title:'Email John',hint:'jtavu9@gmail.com',keys:'contact hire mail hello',run:open('mailto:jtavu9@gmail.com')},
   {id:'linkedin',group:'Say hi',title:'Open LinkedIn',hint:'linkedin.com/in/jtavu',keys:'experience profile',run:open('https://www.linkedin.com/in/jtavu')},
   {id:'resume',group:'Say hi',title:'Open résumé',hint:'every role on one page',keys:'resume cv',run:()=>{location.hash='#/resume';}},
-  {id:'dance',group:'Snoopy',title:'Make Snoopy dance',hint:'♪',keys:'party fun music',run:snoopy('dance','♪ ♪ ♪')},
-  {id:'spin',group:'Snoopy',title:'Snoopy, spin!',hint:'whee',keys:'turn trick',run:snoopy('spin','wheee')},
-  {id:'wave',group:'Snoopy',title:'Wave hello',hint:'hi!',keys:'greet hi',run:snoopy('wave','hi!')},
-  {id:'cheer',group:'Snoopy',title:'Cheer',hint:'yay',keys:'happy celebrate',run:snoopy('cheer','yay!')},
-  {id:'nap',group:'Snoopy',title:'Take a cat nap',hint:'z',keys:'sleep rest',run:snoopy('catNap')},
-  {id:'double',group:'Snoopy',title:'Double take',hint:'!',keys:'look surprise',run:snoopy('doubleTake')},
-  {id:'snoopy-menu',group:'Snoopy',title:'Open Snoopy’s menu',hint:'more tricks',keys:'tricks settings pause',run:()=>window.dispatchEvent(new CustomEvent('jtavu:snoopy-command',{detail:{command:'menu'}}))},
-  {id:'intro',group:'Snoopy',title:'Replay the doghouse intro',hint:'from the start',keys:'intro doghouse landing replay',run:()=>document.querySelector('.site-header .brand')?.click()},
+  {id:'dance',group:'Punch',title:'Make Punch dance',hint:'♪',keys:'party fun music',run:punch('dance','♪ ♪ ♪')},
+  {id:'spin',group:'Punch',title:'Punch, spin!',hint:'whee',keys:'turn trick',run:punch('spin','wheee')},
+  {id:'wave',group:'Punch',title:'Wave hello',hint:'hi!',keys:'greet hi',run:punch('wave','hi!')},
+  {id:'cheer',group:'Punch',title:'Cheer',hint:'yay',keys:'happy celebrate',run:punch('cheer','yay!')},
+  {id:'nap',group:'Punch',title:'Take a cat nap',hint:'z',keys:'sleep rest',run:punch('catNap')},
+  {id:'double',group:'Punch',title:'Double take',hint:'!',keys:'look surprise',run:punch('doubleTake')},
+  {id:'punch-menu',group:'Punch',title:'Open Punch’s menu',hint:'more tricks',keys:'tricks settings pause',run:()=>window.dispatchEvent(new CustomEvent('jtavu:punch-command',{detail:{command:'menu'}}))},
+  {id:'intro',group:'Punch',title:'Replay the doghouse intro',hint:'from the start',keys:'intro doghouse landing replay',run:()=>document.querySelector('.site-header .brand')?.click()},
  ];
 }
 
@@ -91,7 +91,7 @@ export function CommandMenu(){
    <input ref={input} value={query} onChange={e=>{setQuery(e.target.value);setSel(0);}} placeholder="Where to? Try “oncosync” or “dance”" aria-label="Search the site" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-activedescendant={shown[sel]?`cmd-${shown[sel].id}`:undefined} autoComplete="off" spellCheck="false"/>
    <ul id="cmd-list" ref={list} role="listbox" aria-label="Results">
     {shown.length?shown.map((c,i)=>{const head=c.group!==lastGroup;lastGroup=c.group;return <li key={c.id} id={`cmd-${c.id}`} role="option" aria-selected={i===sel} data-group={head?c.group:undefined} className={i===sel?'is-sel':''} onMouseMove={()=>setSel(i)} onClick={()=>run(c)}><span>{c.title}</span><small>{c.hint}</small></li>;})
-     :<li className="cmd-empty" role="presentation">Snoopy can’t find that one.</li>}
+     :<li className="cmd-empty" role="presentation">Punch can’t find that one.</li>}
    </ul>
    <p className="cmd-foot" aria-hidden="true"><span className="kbd">↑</span><span className="kbd">↓</span> move · <span className="kbd">Enter</span> go · <span className="kbd">Esc</span> close</p>
   </div>
