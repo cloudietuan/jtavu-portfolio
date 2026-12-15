@@ -134,10 +134,12 @@ const css=fs.readFileSync(new URL('../src/portfolio-story.css',import.meta.url),
 
 test('exactly one Punch: the door Punch leaves in the same commit the live one arrives',()=>{
  // One sprite in the opening, gone once handed over.
- assert.equal(door.match(/<PunchSprite\b/g).length,1);
+ assert.equal(door.match(/<Punch(Sprite|Figure)\b/g).length,1);
  assert.match(door,/\{!handed&&<div ref=\{kid\} className="door-punch"/);
  // finish() flips `handed` and calls onHandoff together, so React batches them.
- assert.match(door,/setHanded\(true\);onHandoff\?\.\(point\);/);
+ // (the walk-in hands over in the same synchronous call, before any return).
+ assert.match(door,/setHanded\(true\);\n[^\n]*\n[^\n]*\n\s*if\(exit==='walk'&&!reduced&&point\)\{[^}]*onHandoff\?\.\(\{\.\.\.point/);
+ assert.match(door,/return;\}\n\s*onHandoff\?\.\(point\);/);
  // The page mounts the companion only once it is `inside`, never during the opening.
  assert.equal(page.match(/<PunchCompanion\b/g).length,1);
  assert.match(page,/\{inside&&<PunchCompanion\b[^>]*arrival=\{arrival\}/);

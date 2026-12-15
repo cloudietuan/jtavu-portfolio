@@ -13,13 +13,14 @@ const MASTER = 0.8;
 export const SOUND_NAMES = [
  'step', 'climb', 'swing', 'leap', 'land', 'tent-open', 'wake', 'sit', 'pick-up',
  'sleep', 'hover', 'click', 'section', 'showcase-1', 'showcase-2', 'showcase-3', 'intro',
+ 'door', 'night',
 ];
 // Minimum seconds between two plays of the same sound.
-export const MIN_GAP = { hover: .11, step: .17, climb: .2, section: .8, intro: 1.5, sleep: 2, 'showcase-1': .35, 'showcase-2': .35, 'showcase-3': .35 };
+export const MIN_GAP = { door: .6, night: .5, hover: .11, step: .17, climb: .2, section: .8, intro: 1.5, sleep: 2, 'showcase-1': .35, 'showcase-2': .35, 'showcase-3': .35 };
 // No more than this many sounds may start in any 250 ms window.
 const BURST_LIMIT = 4;
 
-let engine = null, enabled = false, consent = false, nextFoot = false, breath = null;
+let engine = null, enabled = false, consent = false, nextFoot = false, breath = null, night = null, wantNight = false;
 const lastPlayed = new Map();
 let recent = [];
 const listeners = new Set();
@@ -54,7 +55,8 @@ export function unlock() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return;
   if (!engine || engine.ctx.state === 'closed') { engine = createEngine(new Ctx()); lastPlayed.clear(); updateGain(); }
-  if (engine.ctx.state !== 'running') engine.ctx.resume().catch(() => {});
+  if (engine.ctx.state !== 'running') engine.ctx.resume().then(() => { if (wantNight) startNight(); }).catch(() => {});
+  else if (wantNight) startNight();
  } catch { /* sound is optional */ }
 }
 
@@ -71,8 +73,9 @@ export function setEnabled(value) {
  const next = !!value && consent;
  if (next === enabled) return;
  enabled = next;
- if (!enabled) stopBreath();
+ if (!enabled) { stopBreath(); stopNight(); }
  updateGain();
+ if (enabled && wantNight) startNight();
  listeners.forEach(fn => fn());
 }
 
@@ -85,6 +88,65 @@ export function setConsent(value) {
 }
 
 export const isEnabled = () => enabled;
+
+// The city at night: a low far-off traffic rumble that breathes, a little air,
+// crickets now and then and an occasional distant car. All synthesized; it
+// starts only when sound is on and stops with it, and rests in hidden tabs.
+export const NIGHT_LEVEL = { rumble: .016, air: .004, cricket: .0035, car: .006 };
+export function setAmbience(on) {
+ wantNight = !!on;
+ if (wantNight) startNight(); else stopNight();
+}
+export const ambienceOn = () => !!night;
+function startNight() {
+ if (night || !enabled || !engine || engine.ctx.state !== 'running' || (typeof document !== 'undefined' && document.hidden)) return;
+ const { ctx, voices } = engine, now = ctx.currentTime, nodes = [];
+ const bus = ctx.createGain(); bus.gain.setValueAtTime(0, now); bus.gain.linearRampToValueAtTime(1, now + 2.5); bus.connect(voices); nodes.push(bus);
+ // Brown noise: the city's low hum.
+ const len = ctx.sampleRate * 6, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+ let b = 0; for (let i = 0; i < len; i++) { b = (b + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = b * 3.2; }
+ // Smooth the loop point so it never clicks.
+ for (let i = 0; i < 2000; i++) { const k = i / 2000; d[len - 2000 + i] = d[len - 2000 + i] * (1 - k) + d[i] * k; }
+ const rumble = ctx.createBufferSource(), low = ctx.createBiquadFilter(), rg = ctx.createGain();
+ rumble.buffer = buf; rumble.loop = true; low.type = 'lowpass'; low.frequency.value = 240; rg.gain.value = NIGHT_LEVEL.rumble;
+ rumble.connect(low); low.connect(rg); rg.connect(bus); rumble.start();
+ const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .07; lg.gain.value = NIGHT_LEVEL.rumble * .35; lfo.connect(lg); lg.connect(rg.gain); lfo.start();
+ const air = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ag = ctx.createGain();
+ air.buffer = engine.noise; air.loop = true; bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = .4; ag.gain.value = NIGHT_LEVEL.air;
+ air.connect(bp); bp.connect(ag); ag.connect(bus); air.start();
+ nodes.push(rumble, low, rg, lfo, lg, air, bp, ag);
+ const timers = [];
+ const later = (fn, ms) => { const t = setTimeout(() => { if (night === state) fn(); }, ms); timers.push(t); };
+ // Crickets: three soft pulses, high and quiet.
+ const chirp = () => {
+  const t0 = ctx.currentTime + .02, hz = 4200 + Math.random() * 500;
+  for (let i = 0; i < 3; i++) {
+   const o = ctx.createOscillator(), g = ctx.createGain(), at = t0 + i * .065;
+   o.frequency.value = hz; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(NIGHT_LEVEL.cricket, at + .008); g.gain.exponentialRampToValueAtTime(.00001, at + .035);
+   o.connect(g); g.connect(bus); o.start(at); o.stop(at + .04); o.onended = () => { o.disconnect(); g.disconnect(); };
+  }
+  later(chirp, 900 + Math.random() * 2600);
+ };
+ // A car somewhere a few streets over: filtered noise that swells and passes.
+ const car = () => {
+  const t0 = ctx.currentTime + .05, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = engine.noise; f.type = 'lowpass'; f.frequency.setValueAtTime(260, t0); f.frequency.linearRampToValueAtTime(820, t0 + 1.8); f.frequency.linearRampToValueAtTime(260, t0 + 3.8);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(NIGHT_LEVEL.car, t0 + 1.8); g.gain.linearRampToValueAtTime(0, t0 + 3.8);
+  src.connect(f); f.connect(g); g.connect(bus); src.start(t0, 0, 3.9); src.onended = () => { src.disconnect(); f.disconnect(); g.disconnect(); };
+  later(car, 14000 + Math.random() * 16000);
+ };
+ const state = { bus, nodes, timers };
+ night = state;
+ later(chirp, 1200); later(car, 6000);
+}
+function stopNight() {
+ if (!night || !engine) { night = null; return; }
+ const { bus, nodes, timers } = night, now = engine.ctx.currentTime;
+ night = null;
+ timers.forEach(clearTimeout);
+ bus.gain.cancelScheduledValues(now); bus.gain.setTargetAtTime(0, now, .15);
+ setTimeout(() => nodes.forEach((n) => { try { n.stop?.(); } catch {} try { n.disconnect(); } catch {} }), 900);
+}
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 /** Pure rate limiter, exported for tests. Returns true when `name` may play at time `now` (seconds). */
@@ -100,6 +162,7 @@ export function allowed(name, now, last = lastPlayed, window250 = recent) {
 export function play(name, opts = {}) {
  if (!enabled || !engine || engine.ctx.state !== 'running' || !SOUND_NAMES.includes(name)) return;
  const { ctx, voices, noise } = engine, now = ctx.currentTime;
+ if (name === 'night') { setAmbience(!opts.stop); return; }
  if (name === 'wake') stopBreath();
  if (name === 'sleep' && (opts.stop || breath)) { stopBreath(); return; }
  const level = Number.isFinite(opts.volume) ? Math.min(1, Math.max(0, opts.volume)) : 1;
@@ -199,6 +262,15 @@ export function play(name, opts = {}) {
    wood(.018, .52, hz, .032, .04);
    break;
   }
+  case 'door': // a latch, then the hinge giving a little: a narrow band of noise sliding up
+   rustle(0, .05, 2600, .03, .003, 1.4);
+   wood(.012, .08, 620, .014, .004);
+   { const start = now + .1, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noise; f.type = 'bandpass'; f.Q.value = 7; f.frequency.setValueAtTime(480, start); f.frequency.linearRampToValueAtTime(760, start + .5);
+    src.connect(f); f.connect(g); shape(g, start, .55, .05 * 1, .12);
+    src.onended = () => { src.disconnect(); f.disconnect(); g.disconnect(); };
+    src.start(start, Math.random() * 3, .55); }
+   break;
   case 'intro':
    rustle(0, .5, 650, .04, .11);
    wood(.12, .72, 196, .027, .055);
@@ -216,5 +288,11 @@ if (typeof window !== 'undefined') {
  const gesture = e => { if (e.isTrusted && enabled && engine?.ctx.state !== 'running') unlock(); };
  window.addEventListener('pointerdown', gesture, true);
  window.addEventListener('keydown', gesture, true);
+ // Nothing plays in a hidden tab.
+ document.addEventListener('visibilitychange', () => {
+  if (!engine) return;
+  if (document.hidden) { stopNight(); engine.ctx.suspend?.().catch(() => {}); }
+  else if (enabled) engine.ctx.resume().then(() => { if (wantNight) startNight(); }).catch(() => {});
+ });
 }
 export default api;

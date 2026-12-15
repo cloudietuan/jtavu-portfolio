@@ -1,0 +1,3 @@
+/* Punch's layered rig. The box is the same foot-anchored square the sprite used. */
+.punch-rig-host{display:block;position:relative;width:100%;height:100%;pointer-events:none}
+.punch-rig-svg{display:block;width:100%;height:100%;overflow:visible}

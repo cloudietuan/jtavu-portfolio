@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {PunchSprite} from './PunchSprite.jsx';
+import {PunchFigure} from './PunchRig.jsx';
 import {punchSize} from './punchSize.js';
 import {play as playSound} from './sound.js';
 import {SLICES,chooseDoorVariant,doorGap,doorGeometry,planDoor,shouldCommit,sliceLag,springBack,waitingPose} from './doorOpening.js';
@@ -16,7 +16,7 @@ const VARIANT_KEY='jtavu-door-variant';
 const LEDGE='[data-door-ledge]';
 const LAND_SHARE=.72;// where along the screen he lands on the counter
 
-export function DoorOpening({scene,onHandoff,onDone,onSkip}){
+export function DoorOpening({scene,exit='fade',onHandoff,onDone,onSkip}){
  const root=useRef(null),door=useRef(null),front=useRef(null),kid=useRef(null),bubble=useRef(null),dustBox=useRef(null),bloom=useRef(null),pool=useRef(null),title=useRef(null);
  const slices=useRef([]);
  const [reduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -68,7 +68,11 @@ export function DoorOpening({scene,onHandoff,onDone,onSkip}){
 
  function finish(point){
   // One React commit removes this Punch and mounts the live one.
-  setHanded(true);onHandoff?.(point);
+  setHanded(true);
+  // Walk-in: the city takes over from here, walks him out and slides this
+  // scene away; it unmounts the door when he is on the street.
+  if(exit==='walk'&&!reduced&&point){root.current?.classList.add('is-walking-out');onHandoff?.({...point,size:geoRef.current.size});return;}
+  onHandoff?.(point);
   setLeaving(true);setTimeout(()=>onDone?.(),reduced?260:520);
  }
 
@@ -184,7 +188,7 @@ export function DoorOpening({scene,onHandoff,onDone,onSkip}){
   </div>}
   <div ref={dustBox} className="door-dust-layer" aria-hidden="true"/>
   {!handed&&<div ref={kid} className="door-punch" data-door-punch aria-hidden="true" style={{width:geo.size,height:geo.size}}>
-   <PunchSprite art={pose.pose} facing={pose.facing} still/>
+   <PunchFigure art={pose.pose} facing={pose.facing} still/>
    <span ref={bubble} className="door-bubble"/>
   </div>}
  </div>;
