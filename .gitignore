@@ -24,3 +24,6 @@
 **/.env
 **/.env.*
 **/dist/
+
+# Commercial font (Bootzy TM): licensed for the FAST build, not for redistribution in a public repo.
+public/assets/fonts/BootzyTM.ttf
