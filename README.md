@@ -9,7 +9,7 @@ John Vu's marketing portfolio (UC Berkeley '30, Economics and Data Science): a c
 In page order:
 
 - **Intro.** Punch wakes up in his little house, hugging his orangutan plush, and swings a roller blind open to reveal the site. Direct links such as `/#work` skip it.
-- **CREATOR hero.** A comic-cover city behind the CREATOR word, draggable props, the line "Marketing for small businesses." and a live "Right now" status.
+- **MARKETING hero.** A comic-cover city behind the MARKETING word (CREATOR when MARKETING_ONLY is off), draggable props, the line "Marketing for small businesses." and a live "Right now" status.
 - **In-person story** (`src/InPerson.jsx`). Scroll storytelling adapted from landonorris.com, in the comic style:
   - a pinned black panel where two lines slide opposite ways past John's polaroid while his name writes itself
   - a manifesto whose words light up as you scroll
@@ -20,7 +20,7 @@ In page order:
 - **Services.** Brand and websites, content and social, outreach and partnerships.
 - **Experience.** Two doors, On the clock and Off the clock. Every item has its own comic page at `#/a/<slug>`, and there is a printable résumé at `#/resume`.
 - **Hall of Fame.** Real awards and certificates in taped frames.
-- **About and contact.** A message from John, and jtavu9@gmail.com.
+- **About and contact.** A message from John, and jtavu3@gmail.com.
 
 Extras: a jump menu (press K), an animated pixel cursor, comic sound-effect pops, and smooth scrolling.
 
