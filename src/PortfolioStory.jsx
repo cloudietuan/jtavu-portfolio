@@ -118,7 +118,7 @@ function LitEdge(){
 // The first screen. Drawn twice at the same place: on the page, and (as
 // `decor`, with nothing focusable or measurable in it) behind the door, so
 // what the door reveals is exactly where the visitor ends up.
-function HeroInner({decor=false}){
+export function HeroInner({decor=false}){
  const Name=decor?'p':'h1';
  return <>
   <div className="lit-hero-wide" aria-hidden="true"><img src="/assets/hero-wide.jpg" alt="" width="1280" height="720" fetchPriority={decor?undefined:'high'} decoding="async"/></div>
