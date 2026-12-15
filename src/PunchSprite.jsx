@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import './punchSprite.css';
+import { createLife, stepLife } from './punchLife.js';
 import { FRAMES, frameUrl, frameLayout, frameForPose, resolveFrame, blendMs } from './punchFrames.js';
 
 // Punch drawn from his hand-drawn frames, one drawing at a time like a 2D
@@ -49,7 +50,14 @@ export function PunchSprite(props) {
     const imgs = [...rig.querySelectorAll('img')];
     let front = 0, shown = '', want = '', pending = '', id = 0;
     let blinkAt = performance.now() + 1800 + Math.random() * 3000, blinkUntil = 0, heldSince = 0;
-    let lastFacing = 0, lastTilt = NaN, lastPin = '';
+    let lastFacing = 0, lastPin = '', lastRig = '', lastT = 0, blinks = 0;
+    // Secondary action (breathing, squash and stretch, lean) on top of the drawings.
+    const life = createLife();
+    const reduce = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const cursor = { x: 0, y: 0, at: -1e9 };
+    const onMove = (e) => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') { cursor.x = e.clientX; cursor.y = e.clientY; cursor.at = performance.now(); } };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    let feet = null, feetAt = -1e9, sy0 = typeof scrollY === 'number' ? scrollY : 0, scrollV = 0;
     const place = (img, name) => {
       const l = frameLayout(name);
       if (!l) return;
@@ -95,7 +103,8 @@ export function PunchSprite(props) {
       let name = resolveFrame(frameForPose(p), has);
       // Secondary action: he blinks every few seconds when standing still.
       if (name === 'stand' && !p.still) {
-        if (now >= blinkAt) { blinkUntil = now + 130; blinkAt = now + 2400 + Math.random() * 3800; }
+        // Sometimes a double blink, so the rhythm never reads as a metronome.
+        if (now >= blinkAt) { blinkUntil = now + 120; blinks = blinks ? 0 : (Math.random() < 0.25 ? 1 : 0); blinkAt = blinks ? now + 260 : now + 2200 + Math.random() * 4200; }
         if (now < blinkUntil && has('stand-blink')) name = 'stand-blink';
       }
       if (name !== want) { want = name; }
@@ -107,13 +116,26 @@ export function PunchSprite(props) {
       const facing = p.facing < 0 ? -1 : 1;
       if (facing !== lastFacing) { lastFacing = facing; mirror.style.transform = facing < 0 ? 'scaleX(-1)' : ''; }
       const tilt = Number.isFinite(p.tilt) ? Math.round(p.tilt * 10) / 10 : 0;
-      if (tilt !== lastTilt) { lastTilt = tilt; rig.style.transform = tilt ? `rotate(${tilt}deg)` : ''; }
+      const dt = lastT ? (now - lastT) / 1000 : 0; lastT = now;
+      // Scroll speed, smoothed, for the overlapping lean.
+      const y = window.scrollY; if (dt > 0) scrollV += ((y - sy0) / dt - scrollV) * Math.min(1, dt * 10); sy0 = y;
+      if (now - feetAt > 120) { feetAt = now; const b = el.getBoundingClientRect(); feet = { x: b.left + b.width / 2, y: b.bottom, w: b.width }; }
+      const still = !!p.still || !!reduce?.matches || !!p.dragging;
+      const near = now - cursor.at < 4000 && feet && feet.w > 0 ? { dx: cursor.x - feet.x, dy: cursor.y - feet.y } : null;
+      const l = stepLife(life, { frame: shown || name, dt, still, cursor: near, scrollV: -scrollV });
+      const rot = Math.round((tilt + l.rot * facing) * 100) / 100;
+      const scale = l.sx !== 1 || l.sy !== 1 ? ` scale(${l.sx},${l.sy})` : '';
+      const t = `${rot ? `rotate(${rot}deg)` : ''}${scale}`;
+      if (t !== lastRig) { lastRig = t; rig.style.transform = t; }
       id = requestAnimationFrame(draw);
     };
     const onReady = (name) => { if (name === pending) pending = ''; };
     listeners.add(onReady);
-    id = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(id); listeners.delete(onReady); };
+    // Nothing runs while the tab is hidden; on return he resumes without a catch-up jump.
+    const vis = () => { cancelAnimationFrame(id); id = 0; if (!document.hidden) { lastT = 0; id = requestAnimationFrame(draw); } };
+    document.addEventListener('visibilitychange', vis);
+    if (!document.hidden) id = requestAnimationFrame(draw);
+    return () => { cancelAnimationFrame(id); listeners.delete(onReady); document.removeEventListener('visibilitychange', vis); window.removeEventListener('pointermove', onMove); };
   }, []);
   return <span ref={host} className={`punch-sprite${props.className ? ` ${props.className}` : ''}`} aria-hidden="true">
     <span className="punch-mirror"><span className="punch-rig">

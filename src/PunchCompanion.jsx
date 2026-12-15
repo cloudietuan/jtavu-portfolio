@@ -136,7 +136,8 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
  useEffect(()=>{try{sessionStorage.setItem('jtavu-punch-less-motion',String(quietMotion))}catch{}},[quietMotion]);
  function setRoam(update){const next=typeof update==='function'?update(roam):update;onPausedChange?.(!next);}
  const interactive=active;
- function speak(text){setSpeech(text);}
+ const chapterLine=useRef(false);
+ function speak(text){chapterLine.current=false;setSpeech(text);}
  // Page text and controls he must not cover. Measuring ~300 elements is costly on phones,
  // so rects are kept in page coordinates and only shifted by the scroll between measurements.
  function obstacles(force=false){const now=performance.now(),c=obstacleCache.current,sy=window.scrollY;
@@ -747,13 +748,15 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
   const soc=social.current,r=resident.current,ch=soc.chapter;
   if(!ch||now-ch.at<700||now-lastScrollAt.current<600||!r.perch||r.routine||monkey.current.active()||r.walkTo!=null)return false;
   soc.chapter=null;
+  // A stale chapter (the visitor has already scrolled on) is dropped, never said late.
+  const cur=window.__punchStory?.chapter;if(cur!=null&&Number(cur)!==ch.n)return false;
   // Each place's action plays once per visit; coming back to a place is quiet.
   if(actedChapters.current.has(ch.n))return false;
   const act=CHAPTER_ACTS[ch.n];if(!act)return false;
   actedChapters.current.add(ch.n);
   window.dispatchEvent(new CustomEvent('punch:act',{detail:{chapter:ch.n}}));// the page's props answer him (PortfolioStory)
   const seen=(memory.current.places?.[`chapter-${ch.n}`]||0)>1;
-  speak(seen?['Back here again!','You remember this part.','This bit again? Good choice.'][ch.n%3]:act.say);
+  speak(seen?['Back here again!','You remember this part.','This bit again? Good choice.'][ch.n%3]:act.say);chapterLine.current=true;
   if(act.monkey==='sign'){const sign=[...document.querySelectorAll('[data-punch-surface=sign],[data-punch-surface=bar]')].find(el=>{const b=el.getBoundingClientRect();return b.bottom>r.headerBottom&&b.top<innerHeight;});if(sign){lastMonkey.current='';const e=hangableEdges([{element:sign,id:terrainId(sign),rect:sign.getBoundingClientRect()}],{width:innerWidth,height:innerHeight,size,top:r.headerBottom});if(e[0]){const x=Math.max(e[0].left,Math.min(e[0].right,pos.current.x));if(monkey.current.grab(e[0],{x,then:e[0].right-e[0].left>size*1.6?'brachiate':'hang',endX:e[0].right},now))return true;}}}
   if(act.carry||act.walk){const b=r.perch.element.getBoundingClientRect(),span=spanOf(b);r.carry=!!act.carry;r.walkTo=(span.minX+(span.maxX-span.minX)*Math.random())-b.left;r.walkSpeed=95;r.next=null;r.after=act.routine;return true;}
   if(act.build&&monkey.current.build({ms:1800,facing:facingNow(),onDone:()=>{showEmote('♥');}},now)){r.after=act.routine;return true;}
@@ -832,7 +835,7 @@ export function PunchCompanion({active,building,navigate,onBuild,paused=false,on
  // Story chapters from the storyline (defensive: works without it).
  useEffect(()=>{if(!active)return;
   let last=null;
-  const arrive=n=>{if(n==null||n===last)return;last=n;remember(m=>notePlace(m,`chapter-${n}`));social.current.chapter={n:Number(n),at:performance.now()};
+  const arrive=n=>{if(n==null||n===last)return;last=n;remember(m=>notePlace(m,`chapter-${n}`));social.current.chapter={n:Number(n),at:performance.now()};if(chapterLine.current){chapterLine.current=false;setSpeech('');}
    const st=window.__punchStory,beat=st?.beats?.find?.(b=>b.kind==='title'&&b.el?.isConnected);
    if(beat&&livingRef.current){const r=resident.current;r.prefer=beat.el.closest('section')||beat.el;}};
   const on=e=>arrive(e.detail?.chapter??window.__punchStory?.chapter);

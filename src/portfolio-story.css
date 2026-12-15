@@ -491,7 +491,7 @@ html.lit-root .punch-plush:focus-visible {outline-color:var(--lit-pink)}
  .lit-place--salon .lit-over b {font-size:14cqw}
  .lit-place--salon .lit-note {left:var(--lit-pad);bottom:1.1rem}
  .lit-place--salon .lit-anchor {margin-left:46%}
- .lit-place--room .lit-over b {font-size:min(30vw,20svh)}
+ .lit-place--room .lit-over b {font-size:min(30vw,20svh);line-height:.9;margin-bottom:.12em}
  .lit-place--room .lit-over span:last-child {top:44%}
  .lit-place--room .lit-note {top:20%}
  .lit-chairs {right:var(--lit-pad)}
