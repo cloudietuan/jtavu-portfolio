@@ -50,7 +50,7 @@ const external=href=>href.startsWith('http')?{target:'_blank',rel:'noreferrer'}:
 function Visual({scene,run}){
  const v=scene.visual;
  if(scene.stat)return <div className="story-stat"><b aria-label={scene.stat.big}><CountUp value={scene.stat.big} run={run}/></b><span>{scene.stat.small}</span>{v&&<img src={v.img} alt={v.alt} loading="eager" decoding="async"/>}</div>;
- if(scene.cta)return <div className="story-cta-panel"><span className="story-cta-burst" aria-hidden="true">HIRE ME!</span><div className="hero-cta"><a className="hero-primary" href="mailto:jtavu9@gmail.com">Email me</a><a href="#work">See the work ↓</a></div></div>;
+ if(scene.cta)return <div className="story-cta-panel"><span className="story-cta-burst" aria-hidden="true">HIRE ME!</span><div className="hero-cta"><a className="hero-primary" href="mailto:jtavu3@gmail.com">Email me</a><a href="#work">See the work ↓</a></div></div>;
  if(!v)return null;
  return <figure className={`story-visual frame-${v.frame}`}>
   {v.frame==='browser'&&<span className="story-browser" aria-hidden="true"><i/><i/><i/><em>{v.label}</em></span>}

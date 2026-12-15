@@ -14,3 +14,32 @@
 @keyframes punch-ball-tap{0%,12%{transform:translateY(0) rotate(0)}18%{transform:translateY(2px) scale(1.025,.975) rotate(-3deg)}42%{transform:translateY(-44px) scale(.99,1.01) rotate(42deg)}63%{transform:translateY(0) scale(1.045,.955) rotate(72deg)}77%{transform:translateY(-13px) scale(1) rotate(84deg)}88%{transform:translateY(0) rotate(90deg)}100%{transform:translateY(0) rotate(0)}}
 @media(max-width:700px){@keyframes punch-ball-tap{0%,12%{transform:translateY(0) rotate(0)}18%{transform:translateY(2px) scale(1.025,.975) rotate(-3deg)}42%{transform:translateY(-26px) rotate(35deg)}63%{transform:translateY(0) scale(1.04,.96) rotate(65deg)}77%{transform:translateY(-8px) rotate(75deg)}88%{transform:translateY(0) rotate(80deg)}100%{transform:translateY(0) rotate(0)}}}
 @media(prefers-reduced-motion:reduce){.ball.punch-playing-ball>img{animation:none;transform:none}.punch-viewfinder-corner{transition:none;transform:none!important}.punch-shutter-pulse{display:none}}
+/* Punch's playground: thin ink-line fixtures in the page margins, and his builds. */
+.punch-playground{position:absolute;left:0;top:0;width:0;height:0;z-index:28;pointer-events:none;--pk:var(--ink,#141414)}
+.punch-playground.is-hidden{display:none}
+.punch-fixture{position:absolute;display:block;pointer-events:none;contain:layout style}
+.punch-fixture i{position:absolute;display:block}
+.punch-hook{left:50%;top:-3px;width:16px;height:8px;margin-left:-8px;border:2px solid var(--pk);border-bottom:0;border-radius:9px 9px 0 0;background:#fff}
+.punch-fixture-rope{transform-origin:50% 0}
+.punch-rope-line{left:50%;top:4px;bottom:6px;width:3px;margin-left:-1.5px;background:repeating-linear-gradient(170deg,#8a6a45 0 3px,#6d5033 3px 5px);border-radius:2px;box-shadow:0 0 0 1px var(--pk)}
+.punch-rope-knot{left:50%;bottom:0;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#8a6a45;border:2px solid var(--pk)}
+.punch-swing-arm{position:absolute;left:0;right:0;top:4px;bottom:0;transform-origin:50% 0;display:block}
+.punch-fixture-tyre .punch-rope-line{bottom:calc(var(--tyre,40px) - 6px)}
+.punch-fixture-tyre{--tyre:40px}
+.punch-tyre{left:50%;bottom:0;width:100%;aspect-ratio:1;margin-left:-50%;border-radius:50%;border:7px solid #2b2b2b;box-shadow:0 0 0 2px var(--pk),inset 0 0 0 2px var(--pk);box-sizing:border-box;background:transparent}
+.punch-shelf-plank{left:0;right:0;top:0;height:9px;background:#fff;border:2px solid var(--pk);border-radius:2px;box-shadow:2px 2px 0 var(--pk)}
+.punch-shelf-bracket{top:9px;width:7px;height:8px;border-left:2px solid var(--pk);border-bottom:2px solid var(--pk);transform:skewY(35deg)}
+.punch-shelf-bracket:nth-child(2){left:14%}.punch-shelf-bracket:nth-child(3){right:14%;transform:scaleX(-1) skewY(35deg)}
+.punch-crate{left:6%;right:6%;height:48%;background:#f3e2c2;border:2px solid var(--pk);box-shadow:2px 2px 0 var(--pk);background-image:linear-gradient(45deg,transparent 46%,var(--pk) 46% 54%,transparent 54%)}
+.punch-crate:nth-child(1){bottom:0}.punch-crate:nth-child(2){bottom:50%;left:14%;right:2%}
+.punch-sign-board{position:absolute;left:0;right:0;top:0;height:56%;display:flex;align-items:center;justify-content:center;padding:0 6px;background:#fff;border:2px solid var(--pk);box-shadow:2px 2px 0 var(--pk);font:400 13px/1 var(--f-hand,'Comic Sans MS',cursive);color:var(--pk);text-align:center;pointer-events:auto;white-space:nowrap;overflow:hidden}
+.punch-sign-post{left:50%;top:56%;bottom:0;width:4px;margin-left:-2px;background:#8a6a45;border:1px solid var(--pk)}
+.punch-fixture-note{background:#ffe98a;border:2px solid var(--pk);box-shadow:2px 3px 0 var(--pk);transform:rotate(-3deg);padding:7px 8px}
+.punch-note-text{margin:0;font:400 12px/1.25 var(--f-hand,'Comic Sans MS',cursive);color:var(--pk)}
+.punch-note-text small{display:block;margin-top:3px;font-size:10px;opacity:.75}
+.punch-build-remove{position:absolute;right:-9px;top:-9px;width:18px;height:18px;padding:0;border-radius:50%;border:1.5px solid var(--pk);background:#fff;color:var(--pk);font:700 12px/1 sans-serif;opacity:0;pointer-events:auto;transition:opacity .15s}
+.punch-build:hover .punch-build-remove,.punch-build-remove:focus-visible{opacity:1}
+.punch-build:hover{pointer-events:auto}
+/* Being built: the piece grows in from the ground with each hammer tap. */
+.punch-fixture.is-building{clip-path:inset(calc((1 - var(--build,1)) * 100%) 0 0 0);opacity:calc(.35 + var(--build,1) * .65)}
+@media(prefers-reduced-motion:reduce){.punch-fixture,.punch-swing-arm{transition:none!important;transform:none!important}}

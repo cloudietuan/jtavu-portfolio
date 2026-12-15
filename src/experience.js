@@ -1,6 +1,7 @@
 // Everything here comes from John's public LinkedIn (linkedin.com/in/jtavu,
 // read 12 November 2026) or from what was already on the site. Nothing is
 // invented. Contact details from LinkedIn (such as work emails) are left out.
+import {MARKETING_ONLY} from './siteConfig.js';
 
 // The best parts, shown first.
 export const highlights=[
@@ -11,18 +12,19 @@ export const highlights=[
 ];
 
 // What John can do for someone, each backed by real work.
-export const offers=[
+export const offersAll=[
  {title:'Brand and websites',line:'A clear look and a site that makes customers want to walk in. I’ve built both for my family’s salon since 2018.',proof:['Sunset Nails','Bayu Consulting','JTAVU Apparel']},
  {title:'Content and social',line:'Graphics, recaps and brand content that people stop scrolling for, from game days to creative tools.',proof:['@gcamensvolleyball','SCRL','Cal Baseball','AAA Media']},
  {title:'Outreach and partnerships',line:'I reach out to the creators, brands and professionals a project needs, and I keep the conversation going.',proof:['Paletté','Golden Summit','Bayu Consulting']},
 ];
 
-// LinkedIn, grouped into sections of work.
-export const experience=[
+// LinkedIn, grouped into sections of work. Everything John has done; the site
+// shows `experience` below, which MARKETING_ONLY trims to the marketing work.
+export const experienceAll=[
  {title:'Now at Berkeley',burst:'NEW!',items:[
   {name:'Bayu Consulting',role:'Co-Founder',when:'Sep 2026 to now',line:'Lead strategy and client relations, marketing local businesses and improving their online presence.',links:[{label:'Website',href:'https://bayuconsulting.lovable.app/'},{label:'Instagram',href:'https://www.instagram.com/bayu.consulting/'}]},
   {name:'Paletté',role:'Growth Intern',when:'Oct 2026 to now',line:'Outreach and partnerships to grow Paletté’s network of creators and brand partners. Brands and creators: reach me for partnerships.',links:[{label:'john.vu@team.paletteboutiques.com',href:'mailto:john.vu@team.paletteboutiques.com'}]},
-  {name:'UX@Berkeley',role:'UX Engineer',when:'Sep 2026 to now',line:'Designing the homepage for the club’s client, FAST@Berkeley, in Figma. Now at mid-fidelity.'},
+  {name:'UX@Berkeley',role:'UX Engineer',when:'Sep 2026 to now',line:'Designed and built the live FAST at Berkeley site for the club’s client, FAST@Berkeley.',links:[{label:'fast-berkeley.vercel.app',href:'https://fast-berkeley.vercel.app/'}]},
   {name:'Asian American Association',role:'Media Committee',when:'Sep 2026 to now',line:'Content with the AAA media team, including the reality show Class of Feelings.'},
   {name:'Cal Baseball',role:'Media Team Intern',when:'Fall 2026',line:'Content with the Cal baseball media team.'},
   {name:'SCRL',role:'Brand Ambassador',when:'Oct 2026 to now',line:'Brand content that shows new users what SCRL’s creative tools can do.'},
@@ -55,4 +57,21 @@ export const experience=[
 ];
 
 // The homepage "Right now" line. Only things John is actually doing now.
-export const nowStatus=['Building Bayu Consulting','Designing at UX@Berkeley','Growing Paletté’s creator network','Making content with AAA Media','Studying Economics & Data Science'];
+export const nowStatusAll=['Building Bayu Consulting','Designing at UX@Berkeley','Growing Paletté’s creator network','Making content with AAA Media','Studying Economics & Data Science'];
+
+// Marketing only (siteConfig.js): Bayu Consulting, Golden Summit, Sunset Nails
+// and the FAST@Berkeley homepage at UX@Berkeley. Same facts, regrouped.
+const pick=name=>experienceAll.flatMap(g=>g.items).find(it=>it.name===name);
+export const MARKETING_GROUPS=[
+ {title:'Marketing',burst:'KA-CHING!',items:['Bayu Consulting','Golden Summit Career Day','Sunset Nails']},
+ {title:'UI and UX',burst:'NEW!',items:['UX@Berkeley']},
+];
+export const experience=MARKETING_ONLY
+ ?MARKETING_GROUPS.map(g=>({title:g.title,burst:g.burst,items:g.items.map(pick)}))
+ :experienceAll;
+export const offers=MARKETING_ONLY?[
+ {title:'Websites and UI',line:'Pages that look sharp and make sense on the first try. I design them and I build them.',proof:['Sunset Nails','Bayu Consulting','FAST@Berkeley']},
+ {title:'Brand and marketing',line:'A look people remember and a reason to walk in. I’ve done it for my family’s salon since 2018.',proof:['Sunset Nails','JTAVU Apparel','Bayu Consulting']},
+ {title:'Events and outreach',line:'I get the right people in the room. Golden Summit put 15+ professionals in front of 200+ students.',proof:['Golden Summit','Bayu Consulting']},
+]:offersAll;
+export const nowStatus=MARKETING_ONLY?['Building Bayu Consulting','Designing at UX@Berkeley','Helping run Sunset Nails','Studying Economics & Data Science']:nowStatusAll;

@@ -1,11 +1,12 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App.jsx";
+import { PortfolioStory } from "./PortfolioStory.jsx";
 import "./styles.css";
 import './comic.css';
+import './marketing.css';
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <App />
+    <PortfolioStory />
   </React.StrictMode>,
 );

@@ -320,7 +320,9 @@ test('sliding is a controlled descent that still lands on surfaces',()=>{
 test('the calm host stays quiet: no tricks, long rests, rare travel',()=>{
  const agent={...rested(createAgent(0)),curiosity:0,wavedAt:10000},seen=new Set();let rests=0,n=0;
  for(let i=0;i<200;i++){
-  const r=i/200,{agent:next,intent}=decide(agent,senses({calm:true}),()=>r);
+  let draw=0;
+  const random=()=>((i+draw++*67)%200)/200;
+  const {agent:next,intent}=decide(agent,senses({calm:true}),random);
   seen.add(intent.type==='routine'?intent.name:intent.type);
   assert.notEqual(intent.type,'hop');
   if(intent.type==='walk')assert.ok(intent.speed<=80);

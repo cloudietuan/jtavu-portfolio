@@ -1,0 +1,78 @@
+/* Marketing-only pass, 14 December 2026. Loaded after comic.css.
+   Hero word, the Sound toggle, the banana cursor and the flashier polish. */
+
+/* MARKETING is two letters longer than CREATOR: shrink the word so it still
+   spans the hero, and lower the cards' standing line to match. */
+.canvas.hero-v2.word-long.word-long{--wk:.76;--top:calc(var(--base) + var(--word)*.98*var(--wk))}
+.hero-v2.word-long h1{font-size:calc(var(--word)*1.3*var(--wk))}
+.hero-v2.is-live h1 span:nth-child(8){animation-delay:.47s}.hero-v2.is-live h1 span:nth-child(9){animation-delay:.53s}
+.hero-v2 .bayu img,.hero-v2 .summit img{aspect-ratio:16/10;object-fit:cover;object-position:top}
+.hero-v2 .summit img{object-position:center}
+@media(min-width:701px){.hero-v2 .front.bayu{width:17cqw;right:15.5cqw}.hero-v2 .back.summit{width:13cqw;right:1.8cqw;z-index:5}}
+.hero-v2 .summit span{font-size:clamp(11px,1.05cqw,16px)}
+@media(max-width:700px){
+ /* Phones show Golden Summit too, tucked under the Bayu card. */
+ .hero-v2.word-long .back.summit{display:block;right:6cqw;width:34cqw;bottom:calc(var(--top) + 1cqw);z-index:5}
+ .hero-v2.word-long .front.bayu{bottom:calc(var(--top) + 22cqw)}
+}
+
+/* Sound on/off, styled like the header's Jump button. */
+.sound-toggle{display:inline-flex;align-items:center;gap:6px;border:2.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font:800 13px var(--f-body);padding:7px 11px;box-shadow:4px 4px 0 var(--ink);margin-right:12px;cursor:pointer;white-space:nowrap;transition:transform .12s,box-shadow .12s,background .15s}
+.sound-toggle svg{width:18px;height:18px;flex:none}
+.sound-toggle[aria-pressed=true]{background:var(--sky)}
+.sound-toggle:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.sound-toggle:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+@media(max-width:1100px){.sound-toggle span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.sound-toggle{padding:7px 8px}}
+@media(max-width:700px){.site-header .sound-toggle{grid-column:1;grid-row:1;justify-self:end;align-self:center;margin-right:92px;padding:5px 7px;box-shadow:3px 3px 0 var(--ink)}}
+
+/* Banana cursor, 14 December: replaces the pixel arrow. Hotspot is the stem tip. */
+.cursor-banana{display:block;margin:-3px 0 0 -3px;overflow:visible;filter:drop-shadow(1px 2px 1px #14141455)}
+.cursor-banana .bn-body{fill:#ffe04b;stroke:#382718;stroke-width:1.45;stroke-linejoin:round;transition:fill .15s}
+.cursor-banana .bn-shine{fill:none;stroke:#fff6aa;stroke-width:1.65;stroke-linecap:round}
+.cursor-banana .bn-stem{fill:#8b6d38;stroke:#382718;stroke-width:1.1;stroke-linejoin:round}
+.cursor-banana .bn-tip{fill:var(--ink,#141414)}
+.cursor-banana .bn-peel{fill:#ffe783;stroke:var(--ink,#141414);stroke-width:1.6;stroke-linejoin:round;transform-origin:6px 7px;transform:rotate(40deg) scale(.4);opacity:0;transition:transform .22s cubic-bezier(.3,1.7,.5,1),opacity .12s}
+.cursor-body{transform-origin:0 0}
+/* Over links and buttons: tilts and peels. */
+.cursor-pixel[data-mode=point] .bn-peel{opacity:1;transform:none}
+.cursor-pixel[data-mode=point] .cursor-body{transform:rotate(-9deg) scale(1.05)}
+/* Over things you can drag (Punch, props, the pull tab): blushes red and wiggles. */
+.cursor-pixel[data-mode=grab] .bn-body{fill:#ffb347}
+.cursor-pixel[data-mode=grab] .cursor-body{animation:cursor-wiggle .5s ease-in-out infinite}
+.cursor-pixel.is-idle .cursor-body{animation:none}
+.cursor-trail{border-radius:50%;background:var(--sun,#ffd23f)}
+.cursor-trail:nth-child(2n){background:#fff6c9}
+/* Reduced motion: a static banana as the real system cursor (fine pointers only). */
+@media (prefers-reduced-motion:reduce) and (hover:hover) and (pointer:fine){
+ html,html *{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2232%22%20height%3D%2232%22%3E%3Cpath%20d%3D%22M6%207C7%2016%2013%2021%2020%2021C24%2021%2027%2018%2029%2014C31%2017%2030%2022%2026%2025C21%2030%2012%2029%207%2024C3%2020%202%2013%204%208Z%22%20fill%3D%22%23ffe04b%22%20stroke%3D%22%23382718%22%20stroke-width%3D%221.45%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M7%2011C8%2021%2019%2027%2026%2021%22%20fill%3D%22none%22%20stroke%3D%22%23fff6aa%22%20stroke-width%3D%221.65%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M3%203L6%203L8%208L4%2010Z%22%20fill%3D%22%238b6d38%22%20stroke%3D%22%23382718%22%20stroke-width%3D%221.1%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M28%2015L29%2013L31%2015L30%2018Z%22%20fill%3D%22%23382718%22%2F%3E%3C%2Fsvg%3E") 3 3,auto!important}
+ html input,html textarea,html [contenteditable="true"]{cursor:text!important}
+}
+
+/* Page transition into an activity page (pageTransition.js): the picture
+   grows to full screen, then lifts like a curtain with a red hem. */
+.fx-cover{position:fixed;inset:0;z-index:205;background:var(--ink);pointer-events:none;will-change:clip-path,transform}
+.fx-pic{position:absolute;inset:0;background:var(--ink) center/cover no-repeat;transform:scale(1.04)}
+.fx-pic::after{content:"";position:absolute;inset:0;background:linear-gradient(#14141400 40%,#141414b3)}
+.fx-cover.is-panel{background:var(--accent)}
+.fx-cover.is-panel .fx-pic{background:radial-gradient(circle,#14141433 2px,transparent 2.4px) 0 0/16px 16px}
+.fx-cover.is-panel .fx-pic::after{display:none}
+.fx-title{position:absolute;left:5vw;right:5vw;bottom:9vh;margin:0;font:400 clamp(48px,9vw,150px)/.9 var(--f-mega);letter-spacing:.02em;color:var(--sun);text-shadow:.05em .05em 0 var(--ink);text-transform:uppercase}
+.fx-hem{position:absolute;left:0;right:0;bottom:0;height:12px;background:var(--accent);border-top:4px solid var(--ink)}
+.fx-cover.is-panel .fx-hem{background:var(--sun)}
+
+/* Slit-scan reveal on the big Work pictures (after the FAST Graphic Design
+   page): eight ink slats pull away in turn, alternating up and down. */
+.story-image{position:relative}
+.slit{position:absolute;inset:0;display:flex;pointer-events:none;z-index:1}
+.slit i{flex:1;background:var(--ink);transform-origin:top;transform:scaleY(0)}
+.slit i:nth-child(2n){transform-origin:bottom}
+.project-story.reveal:not(.is-revealed) .slit i{transform:scaleY(1)}
+.project-story.reveal.is-revealed .slit i{animation:slit-open .9s cubic-bezier(.7,0,.2,1) both;animation-delay:calc(var(--k)*70ms + .15s)}
+@keyframes slit-open{from{transform:scaleY(1)}to{transform:scaleY(0)}}
+.project-story.reveal.is-revealed .story-image img{animation:slit-zoom 1.6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes slit-zoom{from{transform:scale(1.12)}to{transform:none}}
+
+@media(prefers-reduced-motion:reduce){.slit{display:none}.project-story.reveal.is-revealed .story-image img{animation:none}}
+/* No doors in the marketing-only Experience, so no notch pointing at one. */
+#exp-door-panel.no-doors::before{display:none}
+@media(max-width:700px){.hero-v2.word-long .chrome{right:-8cqw;width:16cqw}.hero-v2.word-long .camera{left:-6cqw;width:17cqw}}

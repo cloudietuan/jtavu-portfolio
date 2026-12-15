@@ -14,12 +14,12 @@
 @media(prefers-reduced-motion:reduce){.punch-main-actions button{transition:none}}
 
 /* Character performance stays inside the hit area; page position owns the outer layer. */
-.punch-performance{display:block;width:100%;height:100%;transform-origin:50% 90%}
+.punch-performance{display:block;width:100%;height:100%;transform-origin:50% 100%}
 
 .punch-companion.is-dragging .punch-performance{transform:translateY(-4px);transition:transform 120ms ease-out;transform-origin:50% 25%}
 
 
-.punch-companion.reaction-dance .punch-performance{animation:punch-happy-dance 550ms ease-in-out 4}
+/* The happy dance is drawn frame by frame now (routine 'dance'); no springy CSS bounce. */
 .punch-affection{position:absolute;inset:0;pointer-events:none;color:var(--accent)}
 .punch-affection i{position:absolute;left:30%;top:15%;font:16px Georgia,serif;animation:punch-heart 700ms ease-out both}
 .punch-affection i:nth-child(2){left:65%;top:5%;animation-delay:70ms;font-size:12px}.punch-affection i:nth-child(3){left:48%;top:-5%;animation-delay:130ms;font-size:10px}
@@ -71,3 +71,6 @@ body footer{padding-bottom:128px}
 
 /* Punch breathes, lands and greets with his own joints (punchPoses.js), so the old
    whole-body breathe, landing and hello bounces are gone; they stacked on the rig. */
+/* A banana peel he leaves behind (and later slips on). */
+.punch-peel{position:fixed;left:0;top:0;z-index:34;pointer-events:none;border:2px solid var(--ink,#141414);border-radius:60% 60% 20% 20%/90% 90% 20% 20%;background:linear-gradient(#ffe066,#f2c230);box-shadow:1px 1px 0 var(--ink,#141414)}
+.punch-learned{font-size:11px;opacity:.8;margin-top:6px}

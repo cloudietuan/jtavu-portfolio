@@ -1,0 +1,5 @@
+/* Punch drawn from frames. The box is his foot anchor; the drawing overflows it. */
+.punch-sprite{position:relative;display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+.punch-sprite .punch-mirror,.punch-sprite .punch-rig{position:absolute;inset:0;display:block;transform-origin:50% 50%}
+.punch-sprite .punch-rig{transform-origin:50% 100%}
+.punch-sprite img{position:absolute;display:block;height:auto;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none;image-rendering:auto}

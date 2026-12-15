@@ -1,10 +1,12 @@
 import {useEffect,useRef,useState} from 'react';
 
-// Pointer polish for mouse users only: an animated pixel-art arrow that
-// replaces the system cursor, a short pixel trail when moving fast, a spark
-// burst on click, a preview image for directory entries, and buttons that
-// lean toward the pointer. Touch screens and reduced motion get none of this
-// and keep the normal system cursor.
+// Pointer polish for mouse users only: a drawn banana that replaces the
+// system cursor (it tilts and peels over links and buttons, wiggles over
+// things you can drag), a short trail when moving fast, a spark burst on
+// click, a preview image for directory entries, and buttons that lean toward
+// the pointer. Touch screens get none of this. Reduced motion gets a static
+// banana cursor from CSS (marketing.css). window.__banana = {x, y} every
+// frame so Punch can notice it.
 
 export const CURSOR_MODES=[
  ['.punch-companion','grab'],
@@ -21,31 +23,25 @@ export function cursorMode(target){
  return '';
 }
 
-// 12 x 17 pixel arrow. o = ink outline, x = fill (state colour), w = paper shine.
-export const ARROW=[
- 'o',
- 'oo',
- 'oxo',
- 'owxo',
- 'owxxo',
- 'owxxxo',
- 'owxxxxo',
- 'oxxxxxxo',
- 'oxxxxxxxo',
- 'oxxxxxxxxo',
- 'oxxxxxxxxxo',
- 'oxxxxxoooooo',
- 'oxxoxxo',
- 'oxo oxxo',
- 'oo  oxxo',
- 'o    oxxo',
- '     ooo',
-];
-
-function Arrow(){
- const cells=[];
- ARROW.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!==' ')cells.push(<rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" className={`px-${c}`}/>);}));
- return <svg className="cursor-arrow" viewBox="0 0 12 17" width="24" height="34" shapeRendering="crispEdges" aria-hidden="true">{cells}</svg>;
+// The banana cursor (for Punch). Drawn in a 32 x 32 box; the hotspot is the
+// stem tip at BANANA_HOTSPOT, so clicks land where the stem points.
+export const BANANA_HOTSPOT=[3,3];
+export const BANANA_PATHS={
+ body:'M6 7C7 16 13 21 20 21C24 21 27 18 29 14C31 17 30 22 26 25C21 30 12 29 7 24C3 20 2 13 4 8Z',
+ shine:'M7 11C8 21 19 27 26 21',
+ stem:'M3 3L6 3L8 8L4 10Z',
+ tip:'M28 15L29 13L31 15L30 18Z',
+ peel:'M5 9C3 11 2 15 3 18C4 15 6 13 7 11Z',
+};
+export function Banana(){
+ const P=BANANA_PATHS;
+ return <svg className="cursor-banana" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+  <path className="bn-peel" d={P.peel}/>
+  <path className="bn-body" d={P.body}/>
+  <path className="bn-shine" d={P.shine}/>
+  <path className="bn-stem" d={P.stem}/>
+  <path className="bn-tip" d={P.tip}/>
+ </svg>;
 }
 
 const SPARK_COLORS=['var(--ink,#141414)','var(--accent,#d7301f)','var(--sun,#ffd23f)'];
@@ -53,6 +49,13 @@ const SPARK_COLORS=['var(--ink,#141414)','var(--accent,#d7301f)','var(--sun,#ffd
 export function CursorFx(){
  const layer=useRef(null),pointer=useRef(null),preview=useRef(null),trail=useRef([]),sparks=useRef(null);
  const [enabled]=useState(()=>matchMedia('(hover:hover) and (pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches);
+ // Static banana (reduced motion): still tell Punch where it is.
+ useEffect(()=>{
+  if(enabled||!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+  const move=e=>{if(e.pointerType==='mouse')window.__banana={x:e.clientX,y:e.clientY,mode:cursorMode(e.target)||'arrow',on:true};};
+  window.addEventListener('pointermove',move,{passive:true});
+  return()=>{window.removeEventListener('pointermove',move);delete window.__banana;};
+ },[enabled]);
  useEffect(()=>{
   if(!enabled)return;
   const root=document.documentElement;
@@ -100,6 +103,7 @@ export function CursorFx(){
    const dt=Math.min(.05,(now-last)/1000);last=now;
    const p=pointer.current;
    if(p)p.style.transform=`translate(${x}px,${y}px)`;
+   window.__banana={x,y,mode:mode||'arrow',on:x>-100};
    // Trail: each dot chases the one ahead; shown only while moving quickly.
    let lx=x,ly=y,speed=0;
    dots.forEach((d,i)=>{const k=1-Math.pow(.0005,dt*(1.6-i*.2));const nx=d.x+(lx-d.x)*k,ny=d.y+(ly-d.y)*k;if(i===0)speed=Math.hypot(nx-d.x,ny-d.y)/Math.max(dt,.001);d.x=nx;d.y=ny;lx=d.x;ly=d.y;});
@@ -114,13 +118,16 @@ export function CursorFx(){
   window.addEventListener('pointerup',up,{passive:true});
   window.addEventListener('blur',leave);
   root.addEventListener('pointerleave',leave);
+  // No frames while the tab is hidden.
+  const vis=()=>{cancelAnimationFrame(id);id=0;if(!document.hidden){last=performance.now();id=requestAnimationFrame(tick);}};
+  document.addEventListener('visibilitychange',vis);
   id=requestAnimationFrame(tick);
-  return()=>{watch.disconnect();if(canPop&&top.matches(':popover-open'))try{top.hidePopover()}catch{};root.classList.remove('fx-cursor-off');cancelAnimationFrame(id);clearTimeout(still);root.classList.remove('fx-cursor','fx-cursor-text');window.removeEventListener('pointermove',move);window.removeEventListener('pointerdown',down);window.removeEventListener('pointerup',up);window.removeEventListener('blur',leave);root.removeEventListener('pointerleave',leave);if(magnet)magnet.style.translate='';};
+  return()=>{document.removeEventListener('visibilitychange',vis);delete window.__banana;watch.disconnect();if(canPop&&top.matches(':popover-open'))try{top.hidePopover()}catch{};root.classList.remove('fx-cursor-off');cancelAnimationFrame(id);clearTimeout(still);root.classList.remove('fx-cursor','fx-cursor-text');window.removeEventListener('pointermove',move);window.removeEventListener('pointerdown',down);window.removeEventListener('pointerup',up);window.removeEventListener('blur',leave);root.removeEventListener('pointerleave',leave);if(magnet)magnet.style.translate='';};
  },[enabled]);
  if(!enabled)return null;
  return <div ref={layer} className="cursor-layer" popover="manual" aria-hidden="true">
   {[0,1,2,3].map(i=><i key={i} ref={el=>{trail.current[i]=el;}} className="cursor-trail" style={{'--n':i}} aria-hidden="true"/>)}
-  <div ref={pointer} className="cursor-pixel" data-mode="arrow" aria-hidden="true"><span className="cursor-body"><Arrow/></span></div>
+  <div ref={pointer} className="cursor-pixel" data-mode="arrow" aria-hidden="true"><span className="cursor-body"><Banana/></span></div>
   <div ref={sparks} className="cursor-sparks" aria-hidden="true"/>
   <div ref={preview} className="cursor-preview" aria-hidden="true"><img alt=""/></div>
  </div>;

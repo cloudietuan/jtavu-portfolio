@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {projectList} from './projects';
 import {activityList,activityHref} from './activities.js';
+import {MARKETING_ONLY,EMAIL} from './siteConfig.js';
 
 // A comic-style jump menu. K (or Cmd/Ctrl+K, or the header button) opens it;
 // type to filter, arrows to move, Enter to go, Escape to close.
@@ -30,15 +31,16 @@ export function buildCommands(projects=projectList){
    aim(0);
   }})),
   ...activityList.map(a=>({id:`activity-${a.slug}`,group:'Activities',title:a.name,hint:a.role,keys:`${a.name} ${a.role} ${a.group} activity story`,run:()=>{location.hash=activityHref(a.slug);}})),
+  {id:'go-showcase',group:'Go to',title:'Showcase',hint:'marketing, UI and UX, builds',keys:'showcase marketing ui ux design builds websites',run:jump('showcase')},
   {id:'go-story',group:'Go to',title:'The story',hint:'how I help a business get found',keys:'marketing story brand content outreach research highlights',run:jump('story')},
   {id:'go-work',group:'Go to',title:'Work',hint:'things I’ve built',keys:'projects portfolio',run:jump('work')},
   {id:'go-offer',group:'Go to',title:'What I can do for you',hint:'services',keys:'hire offer help build',run:jump('offer')},
   {id:'go-experience',group:'Go to',title:'Experience',hint:'where I’ve been',keys:'linkedin jobs roles resume',run:jump('experience')},
-  {id:'go-hall',group:'Go to',title:'Hall of Fame',hint:'posters and awards',keys:'proof certificates posters awards papers',run:jump('hall')},
-  {id:'go-off',group:'Go to',title:'Off the clock',hint:'volleyball, singing, photos',keys:'fun hobbies volleyball choir',run:()=>{window.dispatchEvent(new CustomEvent('jtavu:experience-door',{detail:{door:'off'}}));jump('experience')();}},
+  !MARKETING_ONLY&&{id:'go-hall',group:'Go to',title:'Hall of Fame',hint:'posters and awards',keys:'proof certificates posters awards papers',run:jump('hall')},
+  !MARKETING_ONLY&&{id:'go-off',group:'Go to',title:'Off the clock',hint:'volleyball, singing, photos',keys:'fun hobbies volleyball choir',run:()=>{window.dispatchEvent(new CustomEvent('jtavu:experience-door',{detail:{door:'off'}}));jump('experience')();}},
   {id:'go-about',group:'Go to',title:'About',hint:'hey, I’m John',keys:'bio who',run:jump('about')},
-  {id:'go-top',group:'Go to',title:'Back to the top',hint:'CREATOR',keys:'home canvas top start',run:jump('top')},
-  {id:'email',group:'Say hi',title:'Email John',hint:'jtavu9@gmail.com',keys:'contact hire mail hello',run:open('mailto:jtavu9@gmail.com')},
+  {id:'go-top',group:'Go to',title:'Back to the top',hint:MARKETING_ONLY?'MARKETING':'CREATOR',keys:'home canvas top start',run:jump('top')},
+  {id:'email',group:'Say hi',title:'Email John',hint:EMAIL,keys:'contact hire mail hello',run:open(`mailto:${EMAIL}`)},
   {id:'linkedin',group:'Say hi',title:'Open LinkedIn',hint:'linkedin.com/in/jtavu',keys:'experience profile',run:open('https://www.linkedin.com/in/jtavu')},
   {id:'resume',group:'Say hi',title:'Open résumé',hint:'every role on one page',keys:'resume cv',run:()=>{location.hash='#/resume';}},
   {id:'dance',group:'Punch',title:'Make Punch dance',hint:'♪',keys:'party fun music',run:punch('dance','♪ ♪ ♪')},
@@ -50,7 +52,7 @@ export function buildCommands(projects=projectList){
   {id:'double',group:'Punch',title:'Double take',hint:'!',keys:'look surprise',run:punch('doubleTake')},
   {id:'punch-menu',group:'Punch',title:'Open Punch’s menu',hint:'more tricks',keys:'tricks settings pause',run:()=>window.dispatchEvent(new CustomEvent('jtavu:punch-command',{detail:{command:'menu'}}))},
   {id:'intro',group:'Punch',title:'Replay the opening',hint:'from the start',keys:'intro doghouse landing replay',run:()=>document.querySelector('.site-header .brand')?.click()},
- ];
+ ].filter(Boolean);
 }
 
 export function filterCommands(commands,query){
@@ -89,7 +91,7 @@ export function CommandMenu(){
    else if(e.key==='Enter'){e.preventDefault();run(shown[sel]);}
    else if(e.key==='Tab'){e.preventDefault();}
   }}>
-   <input ref={input} value={query} onChange={e=>{setQuery(e.target.value);setSel(0);}} placeholder="Where to? Try “oncosync” or “dance”" aria-label="Search the site" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-activedescendant={shown[sel]?`cmd-${shown[sel].id}`:undefined} autoComplete="off" spellCheck="false"/>
+   <input ref={input} value={query} onChange={e=>{setQuery(e.target.value);setSel(0);}} placeholder={MARKETING_ONLY?'Where to? Try “bayu” or “dance”':'Where to? Try “oncosync” or “dance”'} aria-label="Search the site" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-activedescendant={shown[sel]?`cmd-${shown[sel].id}`:undefined} autoComplete="off" spellCheck="false"/>
    <ul id="cmd-list" ref={list} role="listbox" aria-label="Results">
     {shown.length?shown.map((c,i)=>{const head=c.group!==lastGroup;lastGroup=c.group;return <li key={c.id} id={`cmd-${c.id}`} role="option" aria-selected={i===sel} data-group={head?c.group:undefined} className={i===sel?'is-sel':''} onMouseMove={()=>setSel(i)} onClick={()=>run(c)}><span>{c.title}</span><small>{c.hint}</small></li>;})
      :<li className="cmd-empty" role="presentation">Punch can’t find that one.</li>}

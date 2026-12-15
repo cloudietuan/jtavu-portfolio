@@ -6,11 +6,11 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 
 // Which routines suit his mood. Tired he settles down; rested he plays.
 export const MOODS=Object.freeze({
- tired:{lieDown:4,sit:3,lookAround:2,sniff:1,stretch:3,catNap:4,groom:2},
- calm:{sit:3,lookAround:2,sniff:2,curious:3,happyWag:2,lieDown:1,playBow:1,nod:2,stretch:2,headShake:1,catNap:1,doubleTake:1,groom:2},
+ tired:{lieDown:4,sit:3,lookAround:2,sniff:1,stretch:3,catNap:4,groom:2,yawn:4,rubEyes:3,sitHug:3,readPlush:2,ledgeSit:2},
+ calm:{sit:3,lookAround:2,sniff:2,curious:3,happyWag:2,lieDown:1,playBow:1,nod:2,stretch:2,headShake:1,catNap:1,doubleTake:1,groom:2,scratch:3,lookUp:2,lookBack:2,ledgeSit:3,readPlush:2,showPlush:2,plushPeek:2,pointAt:1,crouchLook:2,yawn:1},
  // The default: a well-mannered host. He settles, watches and looks around.
- host:{sit:4,lieDown:3,lookAround:3,curious:3,happyWag:1,sniff:1,nod:2,stretch:2,catNap:2},
- playful:{cheer:3,playBow:3,chaseTail:2,happyWag:3,curious:2,sniff:1,lookAround:1,sit:1,dance:4,spin:3,nod:1,headShake:1,stretch:1,doubleTake:3,backflip:2},
+ host:{sit:4,lieDown:3,lookAround:3,curious:3,happyWag:1,sniff:1,nod:2,stretch:2,catNap:2,ledgeSit:3,scratch:2,readPlush:2,lookUp:2,lookBack:1,frontHello:1,sitHug:2},
+ playful:{cheer:3,playBow:3,chaseTail:2,happyWag:3,curious:2,sniff:1,lookAround:1,sit:1,dance:4,spin:3,nod:1,headShake:1,stretch:1,doubleTake:3,backflip:2,plushDance:3,showPlush:2,lookUp:2,pointAt:2,frontHello:2,crouchLook:1,scratch:1,plushPeek:1},
 });
 export const moodFor=energy=>energy<.35?'tired':energy<.7?'calm':'playful';
 
@@ -63,7 +63,7 @@ export function rememberVisit(agent,id){
  * busy or resting. `random` is injected so the choice is testable.
  */
 export function decide(agent,senses,random=Math.random){
- const {now,platformId,otherPlatforms=0,cursor=null,punch,span,userIdleMs=0,hover=null,size=96,calm=false,roomy=true}=senses;
+ const {now,platformId,otherPlatforms=0,cursor=null,punch,span,userIdleMs=0,hover=null,size=96,calm=false,roomy=true,monkey=false}=senses;
  // Calm, he rests three times as long between actions.
  const pace=calm?3:1;
  if(agent.napping){
@@ -94,6 +94,8 @@ export function decide(agent,senses,random=Math.random){
  const roll=random();
  if(otherPlatforms>0&&(calm?agent.curiosity>=1&&roll<.25:agent.curiosity>=1||roll<agent.curiosity*.45))
   return {agent:settle(agent,now,2200*pace),intent:{type:'travel',reason:'curious'}};
+ // He is a monkey: often he climbs, swings or leaps somewhere instead of walking.
+ if(monkey&&random()<(calm?.22:.42)&&agent.energy>.3)return {agent:settle(agent,now,2600*pace),intent:{type:'monkey'}};
  if(roll<(calm?.18:.4)&&span.maxX-span.minX>size*.5){
   const x=span.minX+(span.maxX-span.minX)*random();
   // Walking pace varies with mood: a sniffing amble, a walk, or a trot.
