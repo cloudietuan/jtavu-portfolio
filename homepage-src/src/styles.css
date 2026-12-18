@@ -47,3 +47,24 @@
 @keyframes wake-stretch{0%{transform:none}35%,70%{transform:scale(1.08,.9) skewX(-4deg)}100%{transform:none}}
 @keyframes wake-shake{0%{transform:scale(.94,1.08)}20%{transform:rotate(-6deg)}38%{transform:rotate(5deg)}54%{transform:rotate(-4deg)}70%{transform:rotate(2deg)}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){.intro .punch.is-stretching .punch-sprite,.intro .punch.is-shaking .punch-sprite{animation:none}}
+
+/* Peek: tapping the doghouse gets an instant reaction. The house flinches
+   (anticipation), Punch pops up with a small stretch, leans toward the tap,
+   overshoots a touch and settles (follow-through), then stretches and stands.
+   Each segment eases in and out. Same Punch, same house; only transforms. */
+.house-button,.intro .punch{touch-action:manipulation}
+.intro.peek .doghouse-letter{animation:peek-house .3s ease-in-out both;transform-origin:50% 100%}
+.intro .punch.is-peeking .sleep-z{display:none}
+.intro .punch.is-peeking .punch-sprite{animation:peek-pop 1.2s both;transform-origin:50% 98%}
+.peek-hello{margin:0;animation:appear .3s ease .45s both}
+@keyframes peek-house{0%{transform:none}40%{transform:scale(1.015,.975)}75%{transform:scale(.995,1.008)}100%{transform:none}}
+@keyframes peek-pop{
+ 0%{transform:none;animation-timing-function:ease-in}
+ 10%{transform:scale(1.04,.94);animation-timing-function:cubic-bezier(.2,.8,.3,1)}
+ 30%{transform:translateY(-5%) scale(.97,1.06);animation-timing-function:ease-in-out}
+ 42%{transform:translateY(0) scale(1.015,.985);animation-timing-function:ease-in-out}
+ 50%{transform:none;animation-timing-function:ease-in-out}
+ 74%{transform:translateX(calc(var(--peek-dir,1)*7%)) rotate(calc(var(--peek-dir,1)*7deg));animation-timing-function:ease-in-out}
+ 88%{transform:translateX(calc(var(--peek-dir,1)*-1.2%)) rotate(calc(var(--peek-dir,1)*-1.5deg));animation-timing-function:ease-in-out}
+ 100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.intro.peek .doghouse-letter,.intro .punch.is-peeking .punch-sprite,.peek-hello{animation:none}}
