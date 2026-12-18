@@ -31,8 +31,8 @@ export function App(){
    </button>
   </div>
   <div className="dialogue-space" aria-live="polite" aria-atomic="true">
-   {!awake&&<button className="hint doorway-hint" onClick={wake}>Psst… wake Punch.</button>}
-   {(phase==='peek'||phase==='waking')&&<p className="wake-note peek-hello">Oh, hey.</p>}
+   {(!awake||(phase==='peek'&&wakeFrame!==5))&&<button className={`hint doorway-hint ${phase==='peek'?'is-leaving':''}`} onClick={wake} disabled={phase==='peek'}>Psst… wake Punch.</button>}
+   {((phase==='peek'&&wakeFrame===5)||phase==='waking'||phase==='emerging')&&<p className={`wake-note peek-hello ${phase==='emerging'?'is-leaving':''}`}>Oh, hey.</p>}
    {phase==='ready'&&<div className="speech"><p>Take a look around.<br/><small>Click a blank spot. I’ll follow.</small></p><button onClick={()=>setPhase('reveal')}>Explore the page <span aria-hidden="true">↓</span></button></div>}
   </div>
   <div className="intro-controls"><button onClick={()=>setSound(!sound)} aria-pressed={sound}>Sound {sound?'on':'off'}</button>{awake&&phase!=='peek'&&phase!=='waking'&&<span className="movement-hint">Click a blank spot to let Punch wander.</span>}</div>
